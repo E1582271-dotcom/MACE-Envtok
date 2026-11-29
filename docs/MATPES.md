@@ -63,7 +63,7 @@ authors' definitions, reimplemented:
 Robust estimators are needed because the non-bulk domain contains structures
 where a subset model's force error runs to thousands of meV/Å. The authors'
 EnvTok model has a non-bulk pooled force MAE of 3,904 meV/Å, against a median
-of about 0.1 eV/Å. A plain mean there is a statement about a handful of
+of 252 meV/Å. A plain mean there is a statement about a handful of
 structures.
 
 ## Domains
@@ -86,6 +86,72 @@ to every digit:
 - bulk: 242,319 structures and 2,234,968 atoms;
 - bulk pooled force MAE: 148.5957 meV/Å;
 - bulk median per-structure force MAE: 112.61548 meV/Å.
+
+## Level of theory
+
+MatPES and OMat24 are not computed at the same level of theory, although the
+paper describes MatPES as "computed at the same PBE/PBE+U level as OMat24".
+
+| | MatPES PBE | OMat24 |
+|---|---|---|
+| Hubbard U | none | on the oxides and fluorides of Co, Cr, Fe, Mn, Mo, Ni, V and W |
+| Pseudopotentials | PBE_64 | PBE_54 |
+| Plane-wave cutoff | 680 eV | 520 eV |
+| Input set | pymatgen's `MatPESStaticSet` | the Materials Project settings |
+
+Energies of an OMat24-trained model on MatPES therefore carry an offset between
+the two levels of theory, which has nothing to do with the model. Forces are what
+the paper and this repository compare.
+
+`envtok-mace theory-level` sets the errors on MatPES bulk against those on
+held-out OMat24, where the level of theory is that of the training data, for the
+three models with stored predictions
+(`results/accuracy/matpes/element_offsets.csv`, `element_offsets_summary.json`).
+In the summary every number on MatPES bulk has the same number on held-out OMat24
+next to it. The per-element numbers cover the 63 elements with at least 1,000
+atoms on MatPES bulk.
+
+| Model | Median energy MAE on MatPES bulk (meV/atom): metals with U | O and F | Other elements | Median force ratio, MatPES over OMat24: metals with U, O and F | Other elements | Mann–Whitney p |
+|---|---|---|---|---|---|---|
+| Ours | 209 | 315 | 69 | 1.06 | 0.87 | 0.0012 |
+| Authors, EnvTok | 210 | 316 | 71 | 1.04 | 0.86 | 0.0021 |
+| MACE-OMAT-0 | 199 | 302 | 59 | 1.23 | 0.81 | 2.6e-5 |
+
+- **Energies.** The evidence for an offset is the magnitude. Over all structures
+  the energy MAE is 128.5, 130.3 and 118.0 meV/atom on MatPES bulk for the three
+  models, against 24.6, 25.5 and 17.5 on held-out OMat24. The excess, 103.9, 104.8
+  and 100.6 meV/atom, is not reduced by training on all of OMat24. The per-element
+  energy MAE is higher on MatPES bulk for all 63 elements in all three models.
+- **Not the correlation.** The per-element energy MAE of any two of the three
+  models correlates above 0.998 on MatPES bulk. Between the same models it is
+  0.951 to 0.996 on held-out OMat24, where there is no offset, so the correlation
+  is not by itself evidence of a common offset.
+- **Forces.** Over all atoms the force MAE is 1.31, 1.33 and 1.50 times higher on
+  MatPES bulk, but for most elements it is lower there (median per-element ratio
+  0.89, 0.88 and 0.84). With the elements of held-out OMat24 in the proportions of
+  MatPES bulk, the force MAE of the two EnvTok models is the same on both sets
+  (143.8 against 143.3 meV/Å, 148.0 against 148.6), and that of MACE-OMAT-0 is
+  19 % higher on MatPES bulk (126.4 against 106.1). The per-element ratio is
+  higher for the metals with U, O and F than for the other elements, in all three
+  models. This is suggestive, not conclusive.
+- **What it does not show.** The comparison uses absolute errors, so it does not
+  show a signed, constant shift, and it cannot assign the excess to the Hubbard U
+  among the settings that differ. [RESULTS.md](RESULTS.md#level-of-theory) has
+  the full tables.
+- **Caveats, as recorded in the summary file.**
+  - The energy error of an element is taken over every structure that contains
+    it, so these tables cannot separate the oxides and fluorides, where U
+    applies, from other compounds of the same metals.
+  - U is not the only setting that differs: the two datasets use different
+    pseudopotential releases (for Ba and Xe different potentials), cutoffs,
+    k-point densities and smearing.
+  - The two test sets hold different structures, so a ratio of errors mixes the
+    level of theory with how hard the structures are. Weighting the force MAE of
+    held-out OMat24 by the atoms of MatPES bulk takes the proportions of the
+    elements out of that, and nothing else.
+  - A high correlation of the per-element energy MAE between models is not by
+    itself evidence of an offset: models also agree on which elements are hard on
+    held-out OMat24, where there is none.
 
 ## Validation before scoring our model
 
@@ -111,9 +177,10 @@ The rerun of the authors' EnvTok model (`results/matpes/rerun_check.json`)
 matches their published file:
 
 - same 3,011,678 atoms in the same order, and identical reference forces;
-- median |Δ per-atom error| of 1.5e-6 eV/Å; 99.99 % of atoms within 2.2e-3 eV/Å;
-- the only larger differences are 134 atoms in non-bulk structures where the
-  model's own error is about 5,700 eV/Å; float32 rounding does not survive there;
+- a median relative difference of the per-atom force-error norm of 6.9e-6;
+- 472 of the 3,011,678 atoms differ by more than 1e-3 eV/Å, and 134 of them by
+  more than 1e-2 eV/Å. All 134 are in non-bulk structures where the model's own
+  error is about 5,700 eV/Å; float32 rounding does not survive there;
 - table values equal to the published ones at the printed precision.
 
 The tables for all models are in `results/matpes/tables/`, one CSV per quantity

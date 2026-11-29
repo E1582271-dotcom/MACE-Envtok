@@ -1,0 +1,129 @@
+{
+ "level": 0.05,
+ "degrees_of_freedom": 3,
+ "threshold_sd_one_model_against_random_mean": 3.5580831366787096,
+ "threshold_sd_two_single_models": 4.500658726456367,
+ "resolved": "p < 0.05 and larger than the gap between the two EnvTok trainings",
+ "n_summary_metrics": 16,
+ "summary_metrics": [
+  "OMat24 held-out energy MAE",
+  "OMat24 held-out force MAE",
+  "OMat24 held-out stress MAE",
+  "MatPES bulk force MAE per structure, median",
+  "MatPES bulk force MAE, pooled mean",
+  "MatPES non-bulk force MAE per structure, median",
+  "MatPES non-bulk force MAE, pooled mean",
+  "MatCalc formation energy MAE",
+  "MatCalc bulk modulus, median signed error",
+  "MatCalc shear modulus, median signed error",
+  "MatCalc heat capacity, median abs error",
+  "MatCalc force softening, median",
+  "MD mean completion",
+  "MD physically diverged runs",
+  "NEB barrier MAE on common hops, hosts without U",
+  "NEB barrier MAE on common hops, hosts with U"
+ ],
+ "two_trainings": {
+  "distinguishable": {
+   "n": 2,
+   "metrics": [
+    "OMat24 held-out energy MAE",
+    "MatPES bulk force MAE, pooled mean"
+   ]
+  },
+  "not_distinguishable": {
+   "n": 14,
+   "metrics": [
+    "OMat24 held-out force MAE",
+    "OMat24 held-out stress MAE",
+    "MatPES bulk force MAE per structure, median",
+    "MatPES non-bulk force MAE per structure, median",
+    "MatPES non-bulk force MAE, pooled mean",
+    "MatCalc formation energy MAE",
+    "MatCalc bulk modulus, median signed error",
+    "MatCalc shear modulus, median signed error",
+    "MatCalc heat capacity, median abs error",
+    "MatCalc force softening, median",
+    "MD mean completion",
+    "MD physically diverged runs",
+    "NEB barrier MAE on common hops, hosts without U",
+    "NEB barrier MAE on common hops, hosts with U"
+   ]
+  }
+ },
+ "envtok_against_random": {
+  "resolved_envtok_better": {
+   "n": 5,
+   "metrics": [
+    "OMat24 held-out energy MAE",
+    "OMat24 held-out force MAE",
+    "OMat24 held-out stress MAE",
+    "MatPES bulk force MAE per structure, median",
+    "MatCalc bulk modulus, median signed error"
+   ]
+  },
+  "resolved_envtok_worse": {
+   "n": 0,
+   "metrics": []
+  },
+  "not_resolved_envtok_better": {
+   "n": 6,
+   "metrics": [
+    "MatPES bulk force MAE, pooled mean",
+    "MatPES non-bulk force MAE, pooled mean",
+    "MatCalc formation energy MAE",
+    "MD mean completion",
+    "MD physically diverged runs",
+    "NEB barrier MAE on common hops, hosts with U"
+   ]
+  },
+  "not_resolved_envtok_worse": {
+   "n": 5,
+   "metrics": [
+    "MatPES non-bulk force MAE per structure, median",
+    "MatCalc shear modulus, median signed error",
+    "MatCalc heat capacity, median abs error",
+    "MatCalc force softening, median",
+    "NEB barrier MAE on common hops, hosts without U"
+   ]
+  }
+ },
+ "envtok_against_direct": {
+  "resolved_envtok_better": {
+   "n": 5,
+   "metrics": [
+    "OMat24 held-out energy MAE",
+    "OMat24 held-out force MAE",
+    "OMat24 held-out stress MAE",
+    "MatPES bulk force MAE per structure, median",
+    "MatCalc formation energy MAE"
+   ]
+  },
+  "resolved_envtok_worse": {
+   "n": 1,
+   "metrics": [
+    "MatPES non-bulk force MAE per structure, median"
+   ]
+  },
+  "not_resolved_envtok_better": {
+   "n": 7,
+   "metrics": [
+    "MatPES bulk force MAE, pooled mean",
+    "MatCalc bulk modulus, median signed error",
+    "MatCalc shear modulus, median signed error",
+    "MatCalc heat capacity, median abs error",
+    "MatCalc force softening, median",
+    "MD physically diverged runs",
+    "NEB barrier MAE on common hops, hosts with U"
+   ]
+  },
+  "not_resolved_envtok_worse": {
+   "n": 3,
+   "metrics": [
+    "MatPES non-bulk force MAE, pooled mean",
+    "MD mean completion",
+    "NEB barrier MAE on common hops, hosts without U"
+   ]
+  }
+ }
+}

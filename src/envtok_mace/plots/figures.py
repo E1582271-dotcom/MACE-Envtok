@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..analysis.paired import SD_AGAINST_RANDOM_MEAN
 from ..analysis.results_io import MODELS as NAMES
 from ..analysis.results_io import SEEDS, SPEED_MATCHED, load, read_csv, read_json, read_jsonl
 from .style import (
@@ -167,8 +168,12 @@ def save(fig, out: Path, name: str) -> None:
 def benchmark_panels(results: Path) -> list[tuple]:
     """(distance class, test, metric, {model: value}) for the six headline numbers."""
     r = load(results)
-    val, mc, st, nb = r["val"], r["matcalc"], r["stability"], r["neb"]
+    val, mc = r["val"], r["matcalc"]
     mp = r["matpes"]["f_mae_comp"]["domains"]
+    # diverged share of the runs that exist, from the file that also gives its interval
+    runs = read_json(results / "paired/stability.json")["models"]
+    # barriers on the hops every model converged, so that the models share one set of hops
+    neb = {x["model"]: x for x in read_csv(results / "paired/neb.csv") if x["split"] == "without_U"}
 
     def per(get):
         return {n: get(n) for n in NAMES}
@@ -195,39 +200,67 @@ def benchmark_panels(results: Path) -> list[tuple]:
         (
             "SHIFT",
             "MatCalc, MP binaries",
-            "Shear modulus, median error (%)",
-            per(lambda n: mc["gvrh"]["models"][n]["median"]),
+            "Shear modulus, median abs. error (%)",
+            per(lambda n: mc["gvrh_abs"]["models"][n]["median"]),
         ),
         (
             "OOD",
             "MD stability, 80 NPT runs",
             "Runs physically diverged (%)",
-            per(lambda n: 100 * st[SPEED_MATCHED if n == "ours" else n]["n_diverged"] / st[n]["n_runs"]),
+            per(lambda n: 100 * runs[SPEED_MATCHED if n == "ours" else n]["diverged_share"]),
         ),
         (
             "OOD",
             "Li-ion migration, nebDFT2k",
-            "Barrier MAE, no Hubbard U (meV)",
-            per(lambda n: 1e3 * nb[n]["without_U"]["mae"]),
+            "Barrier MAE on common hops, no U (meV)",
+            per(lambda n: 1e3 * float(neb[n]["mae_common_eV"])),
         ),
     ]
+
+
+def panel_intervals(results: Path) -> dict[int, dict[str, tuple[float, float]]]:
+    """95 % intervals of the two panels whose items are few: an exact binomial interval
+    for the diverged runs, and a bootstrap over the host structures of the common hops
+    for the barriers."""
+    runs = read_json(results / "paired/stability.json")["models"]
+    neb = {r["model"]: r for r in read_csv(results / "paired/neb.csv") if r["split"] == "without_U"}
+    return {
+        4: {
+            n: (
+                100 * runs[SPEED_MATCHED if n == "ours" else n]["diverged_ci_low"],
+                100 * runs[SPEED_MATCHED if n == "ours" else n]["diverged_ci_high"],
+            )
+            for n in NAMES
+        },
+        5: {n: (1e3 * float(neb[n]["ci_low_eV"]), 1e3 * float(neb[n]["ci_high_eV"])) for n in NAMES},
+    }
 
 
 # -------------------------------------------------------------------- figures
 @figure
 def overview(results: Path, out: Path) -> None:
-    """Where the four kinds of subset model stand on six benchmarks, against MACE-OMAT-0."""
+    """Where the four kinds of subset model stand on six benchmarks, against MACE-OMAT-0 and
+    against the 95 % prediction band of the four random subsets for one more draw."""
     import matplotlib.pyplot as plt
 
     panels = benchmark_panels(results)
+    intervals = panel_intervals(results)
     with style():
         fig, axes = plt.subplots(2, 3, figsize=(DOUBLE_COLUMN_IN, 3.8), sharey=True)
         for i, (ax, (kind, test, metric, vals)) in enumerate(zip(axes.flat, panels)):
             y = {m: k for k, m in enumerate(reversed(COMPARED))}
             seeds = [vals[s] for s in SEEDS]
-            lo = min(min(seeds), *(vals[m] for m in COMPARED[:3]), vals["mace_omat0"])
-            hi = max(max(seeds), *(vals[m] for m in COMPARED[:3]), vals["mace_omat0"])
+            ci = intervals.get(i, {})
+            ends = [v for m in COMPARED[:3] for v in ci.get(m, ())]
+            lo = min(min(seeds), *(vals[m] for m in COMPARED[:3]), vals["mace_omat0"], *ends)
+            hi = max(max(seeds), *(vals[m] for m in COMPARED[:3]), vals["mace_omat0"], *ends)
             ax.set_xlim(lo - 0.13 * (hi - lo), hi + 0.13 * (hi - lo))
+            # where one more random draw falls 95 % of the time: a model inside it is not set apart
+            centre, spread = np.mean(seeds), SD_AGAINST_RANDOM_MEAN * np.std(seeds, ddof=1)
+            ax.axvspan(centre - spread, centre + spread, color=INK["chip"], lw=0, zorder=0)
+            for m, (low, high) in ci.items():
+                if m in COMPARED[:3]:
+                    ax.plot([low, high], [y[m], y[m]], color=line_color(m), lw=1.0, zorder=2.5)
             left = vals["mace_omat0"] < (lo + hi) / 2
             reference(
                 ax,
@@ -260,53 +293,6 @@ def overview(results: Path, out: Path) -> None:
             letter(ax, "abcdef"[i], x=-0.02 if i % 3 else -0.42)
         fig.subplots_adjust(left=0.13, right=0.99, top=0.92, bottom=0.11, hspace=0.78, wspace=0.16)
         save(fig, out, "overview")
-
-
-@figure
-def gap_id_ood(results: Path, out: Path) -> None:
-    """How far each subset model stays behind MACE-OMAT-0, from in to out of distribution."""
-    import matplotlib.pyplot as plt
-    from matplotlib.ticker import FuncFormatter
-
-    sets = benchmark_panels(results)[:3]
-    with style():
-        fig, ax = plt.subplots(figsize=(SINGLE_COLUMN_IN, 2.6))
-        x = np.arange(3)
-
-        def ratio(m):
-            return np.array([p[3][m] / p[3]["mace_omat0"] for p in sets])
-
-        seeds = np.array([ratio(s) for s in SEEDS])
-        ax.fill_between(x, seeds.min(0), seeds.max(0), color=color("random"), alpha=0.35, lw=0, zorder=1)
-        reference(ax, 1.0, vertical=False, label=False)
-        ax.text(-0.2, 1.012, "MACE-OMAT-0 (all of OMat24)", fontsize=5.5, color=INK["ink2"], va="bottom")
-        for m in COMPARED:
-            under = m == "random"  # context sits beneath the compared models
-            yv = seeds.mean(0) if under else ratio(m)
-            ax.plot(x, yv, color=line_color(m), lw=1.25, zorder=1.5 if under else 2)
-            mark(ax, x, yv, m, ms=5.0 if under else 5.5, z=2.5 if under else 3)
-        ax.set_xticks(
-            x,
-            [
-                "OMat24 val.\nin distribution",
-                "MatPES bulk\ndataset shift",
-                "MatPES non-bulk\nout of distribution",
-            ],
-        )
-        ax.set_xlim(-0.3, 2.3)
-        ax.set_ylim(0.9, 1.72)
-        ax.set_ylabel("Force error relative to MACE-OMAT-0")
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.1f}×"))
-        ax.legend(
-            handles=[handle(m) for m in COMPARED],
-            loc="upper left",
-            ncol=2,
-            fontsize=5.8,
-            columnspacing=1.0,
-            handletextpad=0.4,
-            borderaxespad=0.4,
-        )
-        save(fig, out, "gap_id_ood")
 
 
 def _log_ticks(ax, values) -> None:
@@ -1562,194 +1548,6 @@ ELECTROLYTES = {
 KB_EV = 8.617333262e-5
 
 
-@figure
-def li_diffusion(results: Path, out: Path) -> None:
-    """How fast does Li move in five solid electrolytes, and how close is that to AIMD?"""
-    import matplotlib.pyplot as plt
-    from matplotlib.lines import Line2D
-
-    runs = read_csv(results / "diffusion/diffusion_runs.csv")
-    summary = {(s["model"], s["id"]): s for s in read_json(results / "diffusion/diffusion_summary.json")}
-    literature = read_csv(results / "diffusion/literature_aimd.csv")
-    names = {"ours": "this work", "authors_envtok": "authors' EnvTok", "mace_omat0": "MACE-OMAT-0"}
-    models = tuple(names)
-    markers = {m: MODELS[m]["marker"] or "x" for m in models}
-    edges = {m: 0.7 if markers[m] == "x" else 0 for m in models}
-    offsets = dict(zip(models, (-0.3, -0.15, 0.0)))
-    plotted = [float(r["D_cm2_s"]) for r in runs if not r.get("error") and float(r["D_cm2_s"]) > 0]
-    decades = range(int(np.floor(np.log10(min(plotted)))), int(np.ceil(np.log10(max(plotted)))) + 1)
-    inverse = 1000 / np.array([float(r["temperature_K"]) for r in runs])
-    xlim = (inverse.min() - 0.06, inverse.max() + 0.06)
-    xticks = np.arange(1.2, xlim[1], 0.4 if np.ptp(inverse) > 0.6 else 0.2)
-    with style():
-        fig = plt.figure(figsize=(DOUBLE_COLUMN_IN, 4.2))
-        outer = fig.add_gridspec(2, 1, hspace=0.55)
-        top = outer[0].subgridspec(1, 5, wspace=0.12).subplots(sharey=True)
-        bottom = outer[1].subgridspec(1, 2, wspace=0.3).subplots()
-
-        for i, (ax, (name, label)) in enumerate(zip(top, ELECTROLYTES.items())):
-            notes = [
-                f"{names[r['model']]}, {float(r['temperature_K']):.0f} K: {r['error']}"
-                for r in runs
-                if r["id"] == name and r.get("error")
-            ] + [
-                f"{names[m]}: no fit, {len(s['temperatures_fitted_K'])} usable T"
-                for m in models
-                if (s := summary.get((m, name))) and s["Ea_eV"] is None
-            ]
-            if notes:
-                ax.text(
-                    0.04, 0.04, "\n".join(notes), transform=ax.transAxes, fontsize=5.4, color=INK["muted"]
-                )
-            for m in models:
-                mine = [r for r in runs if (r["model"], r["id"]) == (m, name) and not r.get("error")]
-                t = np.array([float(r["temperature_K"]) for r in mine])
-                d = np.array([float(r["D_cm2_s"]) for r in mine])
-                used = np.array([r["diffusive"] == "True" and r["framework_flows"] == "False" for r in mine])
-                spec = dict(color=color(m), ms=3.4, mew=edges[m], zorder=3)
-                ax.errorbar(
-                    1000 / t[used],
-                    d[used],
-                    yerr=np.array([float(r["D_err_cm2_s"]) for r in mine])[used],
-                    fmt=markers[m],
-                    elinewidth=0.6,
-                    capsize=0,
-                    **spec,
-                )
-                # runs left out of the fit: Li barely moved or the framework flowed
-                shown = ~used & (d > 0)
-                ax.plot(
-                    1000 / t[shown], d[shown], markers[m], mfc="none", mec=color(m), **{**spec, "mew": 0.7}
-                )
-                s = summary.get((m, name))
-                if s and s["Ea_eV"] is not None:
-                    tt = np.linspace(min(s["temperatures_fitted_K"]), max(s["temperatures_fitted_K"]), 20)
-                    fit = s["D300_cm2_s"] * np.exp(-s["Ea_eV"] / KB_EV * (1 / tt - 1 / 300))
-                    ax.plot(1000 / tt, fit, color=line_color(m), lw=0.8, ls=MODELS[m].get("linestyle", "-"))
-            ax.set_yscale("log")
-            ax.set_ylim(10.0 ** decades[0], 10.0 ** decades[-1])
-            ax.set_yticks([10.0**d for d in decades], [f"10$^{{{d}}}$" for d in decades])
-            ax.minorticks_off()
-            ax.set_xlim(*xlim)
-            ax.set_xticks(xticks, [f"{t:.1f}" for t in xticks])
-            ax.set_xlabel("1,000/T (K$^{-1}$)")
-            ax.set_title(label, loc="left", pad=4)
-            letter(ax, "abcde"[i], x=-0.3 if i == 0 else -0.06)
-        top[0].set_ylabel("Li D (cm$^2$ s$^{-1}$)")
-
-        sigmas = [s["sigma300_mS_cm"] for s in summary.values() if s["sigma300_mS_cm"] is not None]
-        for ax, key, ylabel in (
-            (bottom[0], "Ea_eV", "Activation energy (eV)"),
-            (bottom[1], "sigma300_mS_cm", "σ at 300 K (mS cm$^{-1}$)"),
-        ):
-            for j, name in enumerate(ELECTROLYTES):
-                for m in models:
-                    s = summary.get((m, name))
-                    if s and s[key] is not None:
-                        err = s["Ea_err_eV"] if key == "Ea_eV" else None
-                        ax.errorbar(
-                            j + offsets[m],
-                            s[key],
-                            yerr=err,
-                            fmt=markers[m],
-                            color=color(m),
-                            ms=3.6,
-                            mew=edges[m],
-                            elinewidth=0.6,
-                            capsize=0,
-                            zorder=3,
-                        )
-                mine = [r for r in literature if r["id"] == name and r[key]]
-                for k, r in enumerate(mine):
-                    value = float(r[key])
-                    if key == "Ea_eV":
-                        err = float(r["Ea_err_eV"]) if r["Ea_err_eV"] else None
-                    elif r["sigma300_low_mS_cm"]:
-                        low, high = float(r["sigma300_low_mS_cm"]), float(r["sigma300_high_mS_cm"])
-                        err = [[value - low], [high - value]]
-                        sigmas += [low, high]
-                    else:
-                        err = None
-                        sigmas.append(value)
-                    same = r["comparable"] == "True"
-                    ax.errorbar(
-                        j + 0.18 + 0.12 * k,
-                        value,
-                        yerr=err,
-                        fmt="D",
-                        color=INK["ink"],
-                        mfc=INK["ink"] if same else "none",
-                        ms=3.0,
-                        mew=0.7,
-                        elinewidth=0.6,
-                        capsize=0,
-                        zorder=3,
-                    )
-            for j in range(len(ELECTROLYTES) - 1):
-                ax.axvline(j + 0.5, color=INK["grid"], lw=0.6, zorder=0)
-            ax.set_xlim(-0.5, len(ELECTROLYTES) - 0.5)
-            ax.set_xticks(range(len(ELECTROLYTES)), list(ELECTROLYTES.values()))
-            ax.tick_params(axis="x", length=0)
-            ax.set_ylabel(ylabel)
-        bottom[1].set_yscale("log")
-        bottom[1].set_ylim(min(sigmas) / 1.6, max(sigmas) * 1.6)
-        ticks = [10.0**d for d in range(-4, 5) if min(sigmas) / 1.6 <= 10.0**d <= max(sigmas) * 1.6]
-        bottom[1].set_yticks(ticks, [f"{t:g}" for t in ticks])
-        bottom[1].minorticks_off()
-        letter(bottom[0], "f", x=-0.1)
-        letter(bottom[1], "g", x=-0.12)
-
-        fig.legend(
-            handles=[
-                Line2D(
-                    [],
-                    [],
-                    color=line_color(m),
-                    lw=0.9,
-                    ls=MODELS[m].get("linestyle", "-"),
-                    marker=markers[m],
-                    ms=3.2,
-                    mew=edges[m],
-                    label=MODELS[m]["label"],
-                )
-                for m in models
-            ]
-            + [
-                Line2D(
-                    [],
-                    [],
-                    ls="none",
-                    marker="o",
-                    mfc="none",
-                    mec=INK["muted"],
-                    ms=3.2,
-                    mew=0.7,
-                    label="left out of the fit",
-                ),
-                Line2D([], [], ls="none", marker="D", color=INK["ink"], ms=3.0, label="AIMD, same structure"),
-                Line2D(
-                    [],
-                    [],
-                    ls="none",
-                    marker="D",
-                    mfc="none",
-                    mec=INK["ink"],
-                    ms=3.0,
-                    mew=0.7,
-                    label="AIMD, other structure",
-                ),
-            ],
-            loc="upper center",
-            bbox_to_anchor=(0.5, 1.01),
-            ncol=6,
-            fontsize=5.6,
-            handletextpad=0.3,
-            columnspacing=1.1,
-        )
-        fig.subplots_adjust(left=0.075, right=0.99, top=0.88, bottom=0.08)
-        save(fig, out, "li_diffusion")
-
-
 # ------------------------------------------------------------------- engineering
 @figure
 def inference_speed(results: Path, out: Path) -> None:
@@ -1822,6 +1620,10 @@ def inference_speed(results: Path, out: Path) -> None:
 
 
 # ------------------------------------------------------------------------ CLI
+# the figures of plots/study.py register themselves here; they use the helpers above
+from . import study  # noqa: E402, F401
+
+
 def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--results", default="results")
     p.add_argument("--out", default="results/figures")

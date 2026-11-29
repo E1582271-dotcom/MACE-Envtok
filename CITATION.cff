@@ -57,3 +57,114 @@ references:
       - type: other
         value: "arXiv:2410.12771"
         description: arXiv preprint
+  - type: article
+    title: "Robust training of machine learning interatomic potentials with dimensionality reduction and stratified sampling"
+    authors:
+      - family-names: Qi
+        given-names: J.
+      - family-names: Ko
+        given-names: T. W.
+      - family-names: Wood
+        given-names: B. C.
+      - family-names: Pham
+        given-names: T. A.
+      - family-names: Ong
+        given-names: S. P.
+    year: 2024
+    journal: "npj Computational Materials"
+    volume: 10
+    start: 43
+    doi: "10.1038/s41524-024-01227-4"
+  - type: article
+    title: "A Foundational Potential Energy Surface Dataset for Materials"
+    authors:
+      - family-names: Kaplan
+        given-names: A. D.
+      - name: "et al."
+    year: 2025
+    identifiers:
+      - type: other
+        value: "arXiv:2503.04070"
+        description: arXiv preprint
+  - type: software
+    title: "MatCalc"
+    authors:
+      - name: "Materials Virtual Lab"
+    repository-code: "https://github.com/materialyzeai/matcalc"
+  - type: article
+    title: "Python Materials Genomics (pymatgen): A robust, open-source python library for materials analysis"
+    authors:
+      - family-names: Ong
+        given-names: S. P.
+      - name: "et al."
+    year: 2013
+    journal: "Computational Materials Science"
+    volume: 68
+    start: 314
+    doi: "10.1016/j.commatsci.2012.10.028"
+  - type: article
+    title: "Matbench Discovery -- A framework to evaluate machine learning crystal stability predictions"
+    authors:
+      - family-names: Riebesell
+        given-names: J.
+      - name: "et al."
+    year: 2023
+    identifiers:
+      - type: other
+        value: "arXiv:2308.14920"
+        description: arXiv preprint
+  - type: article
+    title: "Implementation strategies in phonopy and phono3py"
+    authors:
+      - family-names: Togo
+        given-names: A.
+      - family-names: Chaput
+        given-names: L.
+      - family-names: Tadano
+        given-names: T.
+      - family-names: Tanaka
+        given-names: I.
+    year: 2023
+    journal: "Journal of Physics: Condensed Matter"
+    volume: 35
+    start: 353001
+    doi: "10.1088/1361-648X/acd831"
+  - type: article
+    title: "Benchmarking machine learning models for predicting lithium ion migration"
+    authors:
+      - family-names: Dembitskiy
+        given-names: A. D.
+      - name: "et al."
+    year: 2025
+    journal: "npj Computational Materials"
+    volume: 11
+    start: 131
+    doi: "10.1038/s41524-025-01571-z"
+  - type: article
+    title: "Statistical variances of diffusional properties from ab initio molecular dynamics simulations"
+    authors:
+      - family-names: He
+        given-names: X.
+      - family-names: Zhu
+        given-names: Y.
+      - family-names: Epstein
+        given-names: A.
+      - family-names: Mo
+        given-names: Y.
+    year: 2018
+    journal: "npj Computational Materials"
+    volume: 4
+    start: 18
+    doi: "10.1038/s41524-018-0074-y"
+  - type: article
+    title: "Strain Sensitivity of Li-ion Conductivity in β-Li3PS4 Solid Electrolyte"
+    authors:
+      - family-names: Žguns
+        given-names: P.
+      - family-names: Yildiz
+        given-names: B.
+    year: 2022
+    journal: "PRX Energy"
+    volume: 1
+    start: "023003"
+    doi: "10.1103/PRXEnergy.1.023003"

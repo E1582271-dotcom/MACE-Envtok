@@ -66,3 +66,29 @@ def test_without_stress_and_with_unwrapped_positions_nothing_else_changes(val40,
     assert moved.get_potential_energy() == pytest.approx(e, rel=1e-12)
     assert np.allclose(moved.get_forces(), f, rtol=1e-10, atol=1e-12)
     assert "stress" not in plain.results
+
+
+def test_a_cell_that_is_not_periodic_in_three_directions_has_no_stress():
+    """It raises the error ASE defines for a property a calculator cannot give, with the
+    reason; a small random model is enough to show it."""
+    from ase.build import bulk, fcc111, molecule
+    from ase.calculators.calculator import PropertyNotImplementedError
+
+    from envtok_mace.model.mace import MACE, MACEConfig
+
+    torch.set_default_dtype(torch.float64)
+    calc = EnvTokCalculator(MACE(MACEConfig(num_channels=8, radial_mlp=(8, 8))), dtype=torch.float64)
+    for atoms in (fcc111("Cu", size=(1, 1, 3), vacuum=6.0), molecule("H2O", vacuum=6.0)):
+        atoms.calc = calc
+        energy, forces = atoms.get_potential_energy(), atoms.get_forces()
+        assert np.isfinite(energy) and np.isfinite(forces).all()
+        with pytest.raises(PropertyNotImplementedError, match="not periodic in all three directions"):
+            atoms.get_stress()
+        assert calc.results["energy"] == energy  # what was computed is kept
+    crystal = bulk("Cu")
+    crystal.calc = calc
+    assert crystal.get_stress().shape == (6,)
+    calc.stress = False
+    calc.reset()
+    with pytest.raises(PropertyNotImplementedError, match="stress=False"):
+        crystal.get_stress()

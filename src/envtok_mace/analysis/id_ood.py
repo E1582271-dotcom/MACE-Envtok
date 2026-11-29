@@ -8,8 +8,9 @@
             500 GPa, and NEB transition states
 
 Every row is built from the result files in ``results/``; ``random`` is the mean
-over the authors' four random-subset seeds (or their pooled runs, as the paper
-reports them for MatCalc and MD), and each row says which way is better.
+over the authors' four random-subset seeds (their median for the pooled means on
+MatPES; their pooled runs, as the paper reports them, for MatCalc and MD), and each
+row says which way is better. ``analysis/paired.py`` gives the seeds one by one.
 """
 
 from __future__ import annotations
@@ -65,7 +66,10 @@ def rows_from_results(results: Path) -> list[dict]:
         ):
             e = mp[dom]["estimators"][est]
             v = {c: 1e3 * e[c] for c in ("ours", "authors_envtok", "authors_direct", "mace_omat0")}
-            v["random"] = 1e3 * float(np.mean([e[s] for s in SEEDS]))
+            # a pooled mean is set by a few structures, and one seed's is a hundred times the
+            # others', so the seeds are summarised by their median there
+            centre = np.median if est == "pooled_mean_MAE" else np.mean
+            v["random"] = 1e3 * float(centre([e[s] for s in SEEDS]))
             add(cat, test, metric, "meV/A", "lower", v)
 
     # ---- MatCalc: near-equilibrium properties = shift, high-energy states = OOD
@@ -126,7 +130,9 @@ def rows_from_results(results: Path) -> list[dict]:
         get = (
             (lambda r: r["mean_completion_pct"])
             if key == "mean_completion_pct"
-            else (lambda r: 100.0 * r["n_diverged"] / r["n_runs"])
+            else (
+                lambda r: 100.0 * r["n_diverged"] / (r["n_runs"] - r["n_missing"])
+            )  # of the runs that exist
         )
         v = {"ours": get(ours), "random": get(st["random"])}
         v.update({c: get(st[c]) for c in ("authors_envtok", "authors_direct", "mace_omat0")})

@@ -1,0 +1,48 @@
+{
+ "hop_A": 3.0,
+ "total_msd_from": "curve_maximum",
+ "fits": {
+  "n_fits": 48,
+  "chi2": 88.8139,
+  "dof": 133
+ },
+ "curve_maximum": {
+  "n_runs": 358,
+  "models": [
+   "authors_direct",
+   "authors_envtok",
+   "mace_omat0",
+   "ours",
+   "rdm1",
+   "rdm2",
+   "rdm3",
+   "rdm4"
+  ],
+  "largest_relative_deviation_from_table": {
+   "D_cm2_s": 0.0,
+   "msd_end_A2": 0.0
+  },
+  "msd_max_over_msd_end": {
+   "median": 1.93957,
+   "min": 1.19906,
+   "max": 2.53905
+  },
+  "rel_err_fit_window_end_median": 0.134863,
+  "rel_err_curve_maximum_median": 0.108257,
+  "rel_err_curve_maximum_over_fit_window_end": {
+   "median": 0.805407,
+   "min": 0.678619,
+   "max": 0.894036
+  },
+  "fits_fit_window_end": {
+   "n_fits": 48,
+   "chi2": 57.6475,
+   "dof": 133
+  },
+  "fits_curve_maximum": {
+   "n_fits": 48,
+   "chi2": 88.8139,
+   "dof": 133
+  }
+ }
+}

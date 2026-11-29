@@ -6,6 +6,197 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Paired statistics and the noise floor** (`envtok-mace paired`,
+  `results/paired/`). Models are compared on the items all of them were scored
+  on, with a paired bootstrap interval (fixed seed) and a Wilcoxon signed-rank
+  test:
+  - `neb.csv`, `neb_pairs.csv`, `neb_by_anion.csv`: Li barriers on the 552 hops
+    without U and the 936 with U that all eight models converged. Hops of one
+    host structure are not independent (243 and 546 hosts), so the intervals
+    resample hosts and the tests run on per-host means;
+  - `wbm_pairs.csv`, `kappa_pairs.csv`: this work against each other model;
+  - `stability.json`: divergence counts over the runs that exist and over the runs
+    that reached a verdict, with exact intervals; Fisher and McNemar tests; the
+    heterogeneity of the four random models by Pearson's chi-square and, on the
+    structures all four ran, Cochran's Q, both with exact permutation p-values;
+    and exact rank tests of the selected subsets against the random draws, with
+    models and with subsets as units;
+  - `noise_floor.csv`, `summary.json`, `scoreboard.md`: every headline metric in
+    units of the standard deviation of the four random subsets, tested with
+    Student t on 3 degrees of freedom. One model against the mean of the four
+    differs at the 5 % level beyond 3.56 SD, two single models beyond 4.50 SD. A
+    difference between selections is called resolved where p < 0.05 and it is
+    larger than the gap between the two trainings of the EnvTok subset. Every
+    difference says which side is better, and `summary.json` counts the outcomes
+    over sixteen summary metrics. The level is per metric.
+- **Census of the six training subsets** (`envtok-mace subsets`,
+  `results/subsets/`): structures, atoms, cell sizes, OMat24 sub-datasets,
+  parents, prototypes, space groups, overlaps, force magnitudes, elements, and a
+  proxy for the cost of relabelling in three regimes. The DIRECT and random
+  subsets are extracted from OMat24 by `scripts/nscc/extract_subsets.pbs`.
+- **Li transport with errors** (`envtok-mace transport`,
+  `results/diffusion/transport_*.csv`, `transport_checks.json`). Each diffusivity
+  gets the error of He et al. (2018, Eqs. 8 and 9) from its total mean squared
+  displacement, the Arrhenius fits are weighted, and the conductivity at 300 K
+  gets a one-sigma range.
+  - Runs: 364 in `diffusion_runs.csv`, none diverged. All eight models (this
+    work, the authors' EnvTok, DIRECT and four random-subset models, and
+    MACE-OMAT-0) ran in every structure at every temperature, and in the AIMD
+    cells of β-Li3PS4. Two further velocity seeds were run for this work and the
+    authors' EnvTok model in the Materials Project cells, and for every model at
+    498 and 548 K in the AIMD cells.
+  - He et al. take the maximum of the total mean squared displacement over the
+    whole curve against lag. The tables use it where every usable run records it,
+    and otherwise the value at the end of the fit window, which gives larger
+    errors; `total_msd_from` says which, and `transport_checks.json` measures the
+    difference and gives the summed χ² of all fits. Every run was scored again
+    from its trajectory, so the stored tables use the maximum.
+  - Replicas with other initial velocities are pooled: the error is the larger of
+    that estimate for their summed displacement and, from three replicas on, the
+    standard error of their scatter. Replicas with the same seed, or of
+    different cells, are refused.
+  - Fits are compared with AIMD over the temperatures of each AIMD study. For
+    β-Li3PS4 the diffusivities are compared with the AIMD runs of Žguns and Yildiz
+    (2022, `literature_aimd_D.csv`), in the Materials Project cell and in the
+    cells of their runs.
+  - `envtok-mace transport-tables --write` writes the tables of the Li-transport
+    section of `docs/RESULTS.md` from those files, `diffusion_runs.csv` and the
+    two literature tables, and a test fails when the section is older than the
+    files. The runs left out of the fits are counted run by run and per
+    combination of model, structure and temperature, and the first table gives
+    the summed χ² of the fits per structure as well.
+- **Data scaling** (`envtok-mace scaling`, `results/matcalc/data_scaling*.csv`):
+  the MatCalc-Bench metrics of the authors' random subsets of 0.92, 1.8 and 6.5
+  million atoms, four draws each, next to the selected subsets.
+- **Level of theory of MatPES** (`envtok-mace theory-level`,
+  `results/accuracy/matpes/element_offsets*`): errors on MatPES bulk against
+  held-out OMat24, for three models. Every number on MatPES bulk has the same
+  number on held-out OMat24 next to it: the energy and force MAE of each test set,
+  the force MAE of held-out OMat24 with the elements in the proportions of MatPES
+  bulk, per-element errors and their ratios, and the correlation of the
+  per-element energy MAE between models on both sets.
+- **Figures** `subsets`, `variance`, `redundancy` and `li_transport`.
+- **Diffusion runner:** `--seed` for replicas with other initial velocities; the
+  lower temperatures of Li7P3S11 and β-Li3PS4 are part of the default
+  temperatures; `--aimd-cells` writes the structures strained to the cells of
+  published AIMD runs, for the temperatures with at least `--min-runs` AIMD runs
+  (default 3), and such a structure runs at its own temperature only. The record
+  of a run keeps the maximum of the mean squared displacement over all lags.
+  `--rescore` scores finished runs again from their saved trajectories, and
+  refuses a record whose trajectory does not give back its scores.
+- **Public API:** `envtok_mace.load_model` and `envtok_mace.load_calculator`.
+  They leave torch's default dtype as it was ([docs/USAGE.md](docs/USAGE.md)).
+- **Documentation:** [docs/RESULTS.md](docs/RESULTS.md) (every benchmark in
+  full), [docs/SUBSETS.md](docs/SUBSETS.md),
+  [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md),
+  [docs/REPRODUCE.md](docs/REPRODUCE.md) (the command and the files behind each
+  figure and table) and [docs/USAGE.md](docs/USAGE.md).
+- `CITATION.cff` lists the further works the repository uses: DIRECT, MatPES,
+  MatCalc, pymatgen, Matbench Discovery, phono3py, LiTraj, He et al. (2018) and
+  Žguns and Yildiz (2022).
+
+### Changed
+
+- **Documentation split.** The README is a short page: question, findings,
+  scoreboard, use and reproduction. The tables, figures and captions it held are
+  in `docs/RESULTS.md` and `docs/IMPLEMENTATION.md`.
+- **The `overview` figure is redrawn.** Panel d shows the median absolute
+  shear-modulus error, and panel f the barrier MAE on the hops all models
+  converged. Panels e and f carry 95 % intervals, those of the barriers from a
+  bootstrap over host structures. A grey band marks the 95 % prediction band for
+  one more random draw, the mean ± 3.56 standard deviations of the four.
+- A mace-torch model with a setting this implementation does not have is refused
+  by name when it is loaded, and so is a learned parameter without a counterpart
+  here. Before, such weights could load and give other energies.
+- The ASE calculator raises ASE's `PropertyNotImplementedError`, with the reason,
+  when the stress of a cell that is not periodic in three directions is asked
+  for.
+
+### Removed
+
+- **Figure `gap_id_ood`.** It set a pooled mean on held-out OMat24 against
+  per-structure medians on MatPES. With pooled means on all three sets, the force
+  error of this work is 1.29, 1.13 and 1.16 times that of MACE-OMAT-0, so the
+  ratio does not rise with the distance from the training data.
+- **Figure `li_diffusion`.** `li_transport` replaces it: it draws the error of
+  each diffusivity, except for the four random draws, and compares with AIMD at
+  the temperatures and at the lattice parameters of the AIMD runs.
+
+### Fixed
+
+Corrections of statements in earlier versions of the README and of `docs/`.
+
+- **Training time:** 21.7 h and 173 GPU-hours, the sum of `epoch_seconds`, not
+  22 h and 176.
+- **Last archived checkpoint:** the force MAE is 110.8 meV/Å on the validation
+  set and 108.9 on the held-out test sample. The two had been exchanged.
+- The statement that re-scored checkpoints reproduce the logged validation
+  metrics to 1e-8 had no file behind it and is removed.
+- **Node layout:** "7 nodes" is recorded for the pilot scaling run. The node
+  layout of the main run was not recorded.
+- **Training throughput:** 94 % of mace-torch is with the cuEquivariance kernels.
+  With the e3nn backend it is 213 against 311 structures/s.
+- **Wording:** the code is written without importing mace-torch and follows its
+  conventions so that its weights load. It was described as independent of it.
+- **MatPES rerun check:** the stored quantity is a median relative difference of
+  the per-atom force-error norm of 6.9e-6, with 472 of 3,011,678 atoms differing
+  by more than 1e-3 eV/Å. The "1.5e-6 eV/Å" of earlier versions was in no file.
+- **MatPES level of theory:** MatPES is PBE without Hubbard U, and OMat24 has U on
+  the oxides and fluorides of eight metals. Energies on MatPES carry that offset;
+  `docs/MATPES.md` and `docs/RESULTS.md` now say so.
+- **MatCalc pipeline check:** stated as stored: 40 structures per task, moduli,
+  heat capacity and softening to 2e-10 relative, formation energy to a median of
+  2e-4.
+- **MD stability:** the published DIRECT runs do not differ from the paper, whose
+  text gives 11 %, which is 9 of 80. The counts now carry exact intervals and
+  tests, and MACE-OMAT-0's count is said to exclude its 9 out-of-memory runs. One
+  run of the fourth random-subset model is missing from the published files, so
+  the pooled random count is 85 of 319 runs, not of 320.
+- **MD stability, speed-matched scoring:** scoring the authors' runs at the EnvTok
+  step speed leaves their divergence counts unchanged, not their completion.
+- **Li barriers:** each model's MAE on its own converged hops no longer ranks the
+  models. The models are compared on the hops all of them converged.
+- **Latent distance:** "at equal distance the three sets have similar errors" is
+  withdrawn. The median force errors agree only in the two nearest deciles.
+- **WBM:** "496 structures match in no model" refers to four models, MACE-MPA-0
+  included. κ_SRME and the WBM RMSD now carry paired intervals.
+- **Li transport:** block errors of the diffusivities were too small, the fits
+  were unweighted, and a fit over 500 to 900 K was set against an AIMD value for
+  500 to 650 K. The model card now gives the weighted fits over the window of
+  each AIMD study. The activation energies of v1.1.0 came from one velocity
+  seed per temperature: for this work in LGPS, three seeds give 0.193, 0.128
+  and 0.150 eV one by one (`diffusion_summary.json`) and 0.159 ± 0.019 eV
+  pooled, where v1.1.0 gave 0.193 eV. The AIMD runs of β-Li3PS4 are in cells 7
+  to 8 % larger than the Materials Project cell, and the documents now say that
+  only the runs in those cells are a like-for-like comparison. The remark that
+  the PS4 and P2S7 units of Li7P3S11 rotate in the flagged runs of this work
+  had no file behind it and is removed; the six flagged runs of three models
+  are now listed alike.
+- **Numbers that had no file:** the share of MatPES atoms with a DFT force below
+  1e-6 eV/Å, and the share of held-out atoms above 5 eV/Å, are replaced by
+  numbers from `results/accuracy/` and `results/subsets/`.
+- **Rounding:** the mean held-out energy MAE of the random subsets is 26.68
+  meV/atom (was 26.69), the pooled non-bulk force MAE of this work 320.7 meV/Å
+  (was 320.8), the median heat-capacity error of the authors' EnvTok model
+  +0.51 % (was +0.52 %), and the median softening of DIRECT 3.90 % (was 3.91 % in
+  `docs/BENCHMARKS.md`). `docs/MATPES.md` gave the non-bulk median of the authors'
+  EnvTok model as about 0.1 eV/Å; it is 252 meV/Å.
+- **Inference speed:** with the e3nn backend the largest float32 system that ran
+  has 4,000 atoms, and 8,788 ran out of memory; 16,384 was not run. The CPU cost
+  is 6.6 to 8.8 ms per atom in float32 and 11.0 to 14.0 in float64.
+- `docs/BENCHMARKS.md` says which models each benchmark covers, and describes the
+  current Li-diffusion protocol and its error model.
+- `docs/NSCC.md` had a stale local path, and did not say that the multi-GPU jobs
+  start their processes with `pbsdsh` and not with `mpiexec`. It now covers the
+  validation split, the pilot, training and evaluation.
+- `results/stability/speed_vs_authors.json` put the ten e3nn runs down to a
+  cuEquivariance kernel fault. The cause was that the calculator did not make
+  its own GPU current.
+- A misspelt backend name selected cuEquivariance without a word; it is now
+  refused.
+
 ## [1.1.0] - 2026-11-05
 
 ### Added

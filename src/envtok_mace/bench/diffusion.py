@@ -10,9 +10,11 @@ The MD runs a Nose-Hoover chain at 600, 700, 800 and 900 K with a 2 fs step, in
 float32: 10 ps to equilibrate, then 100 ps whose positions are saved every 50 fs.
 D is the slope of the Li mean squared displacement, averaged over time origins,
 from 5 to 50 ps of lag, after removing the drift of the framework's centre; its
-spread comes from four 25 ps blocks. A line through ln D against 1/T gives the
-activation energy and D at 300 K, and the Nernst-Einstein relation with a Haven
-ratio of 1 (assumed) gives the conductivity.
+spread comes from four 25 ps blocks. The record of a run also keeps that MSD at the
+end of the fit window and its maximum over all lags, from which
+``analysis/transport.py`` takes the error of D. A line through ln D against 1/T
+gives the activation energy and D at 300 K, and the Nernst-Einstein relation with a
+Haven ratio of 1 (assumed) gives the conductivity.
 
 A run is flagged rather than fitted when Li barely moves (MSD below 3 A^2 at the
 end of the fit window) or when the framework itself flows (its MSD above 1.5 A^2).
@@ -22,6 +24,7 @@ passes twice the target.
     envtok-mace diffusion --fetch structures.extxyz        # needs MP_API_KEY
     envtok-mace diffusion --models a.pt --labels ours --structures structures.extxyz \\
         --out runs/diffusion --device cuda
+    envtok-mace diffusion --rescore --out runs/diffusion    # score saved trajectories again
     envtok-mace diffusion --summary --labels ours --structures structures.extxyz \\
         --out runs/diffusion --tables results/diffusion
 """
@@ -34,6 +37,7 @@ import json
 import os
 import time
 import traceback
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -52,6 +56,13 @@ MATERIALS = {
 MOBILE = "Li"
 MIN_ATOMS = 200
 TEMPERATURES_K = (600.0, 700.0, 800.0, 900.0)
+# lower temperatures of the two materials whose AIMD references reach down to them
+EXTRA_TEMPERATURES_K = {"Li7P3S11": (500.0, 550.0), "beta-Li3PS4": (500.0, 550.0, 650.0)}
+AIMD_CELL = "_aimdcell"  # suffix of a structure strained to the cell of an AIMD run
+MIN_AIMD_RUNS = 3  # AIMD runs a temperature needs before a cell is written for it
+SAME_TEMPERATURE_K = 0.5  # temperatures closer than this are one nominal temperature
+MAX_STRAIN = 0.10  # a larger change of a lattice parameter means the cells do not correspond
+SAME_SCORE = 1e-6  # relative change of a score beyond which a trajectory is not that of its record
 DT_FS = 2.0
 EQUILIBRATE_PS = 10.0
 PRODUCTION_PS = 100.0
@@ -122,6 +133,46 @@ def read_structures(path: str, names: list[str] | None = None) -> list:
     ]
 
 
+def aimd_cells(structures: str, table: str, out: Path, min_runs: int = MIN_AIMD_RUNS) -> None:
+    """Write copies of the structures at the cells of published AIMD runs.
+
+    ``table`` lists AIMD diffusivities with the temperature and the lattice parameters
+    of each run (results/diffusion/literature_aimd_D.csv). For every material and
+    temperature that has at least ``min_runs`` AIMD runs in it, the Materials Project
+    cell is strained to those lattice parameters, the atoms moving with the cell, and
+    marked to be run at that temperature only, so that D can be compared with the AIMD
+    value at the same cell and temperature. The three lengths are assigned to the cell
+    vectors in order of length, which is only defined for an orthorhombic cell."""
+    from ase.io import read, write
+
+    with open(table, newline="") as fh:
+        runs = [
+            ((r["id"], float(r["T_K"])), sorted(float(r[k]) for k in ("a_A", "b_A", "c_A")))
+            for r in csv.DictReader(fh)
+        ]
+    n_runs = Counter(key for key, _ in runs)
+    cells = {key: lengths for key, lengths in runs if n_runs[key] >= min_runs}
+    if not cells:
+        raise ValueError(f"{table}: no temperature has {min_runs} AIMD runs")
+    base = {a.info["name"]: a for a in read(structures, format="extxyz", index=":")}
+    strained = []
+    for (name, temperature), lengths in sorted(cells.items()):
+        atoms = base[name].copy()
+        par = atoms.cell.cellpar()
+        if not np.allclose(par[3:], 90.0, atol=1e-3):
+            raise ValueError(f"{name}: the cell is not orthorhombic")
+        scale = np.empty(3)
+        scale[np.argsort(par[:3])] = lengths / np.sort(par[:3])
+        if np.abs(scale - 1.0).max() > MAX_STRAIN:
+            raise ValueError(
+                f"{name} at {temperature:g} K: strain {scale - 1.0} is not a small change of cell"
+            )
+        atoms.set_cell(np.asarray(atoms.cell) * scale[:, None], scale_atoms=True)
+        atoms.info.update(name=name + AIMD_CELL, temperature_K=temperature)
+        strained.append(atoms)
+    write(out, strained, format="extxyz")
+
+
 # ------------------------------------------------------------------------- MD
 class Diverged(Exception):
     pass
@@ -137,15 +188,35 @@ def _check(atoms, target_K: float) -> None:
         raise Diverged(f"atoms closer than {CLOSE_A} A")
 
 
-def molecular_dynamics(atoms, calc, temperature_K: float, equilibrate_ps: float, production_ps: float):
-    """NVT run; returns the production frames: positions, temperature and potential energy."""
+def protocol_temperatures(name: str) -> list[float]:
+    """The temperatures of the reported protocol for one material."""
+    return sorted({*TEMPERATURES_K, *EXTRA_TEMPERATURES_K.get(name, ())})
+
+
+def run_temperatures(atoms, requested: list[float] | None) -> list[float]:
+    """The temperatures one structure is run at. A structure whose cell was taken from an
+    AIMD run carries the temperature of that run and is run at it only, and not at all
+    when temperatures are requested and none of them is that one. Any other structure
+    is run at the requested temperatures, or else at those of the reported protocol."""
+    if "temperature_K" in atoms.info:
+        own = float(atoms.info["temperature_K"])
+        wanted = not requested or any(abs(own - t) <= SAME_TEMPERATURE_K for t in requested)
+        return [own] if wanted else []
+    return list(requested) if requested else protocol_temperatures(atoms.info["name"])
+
+
+def molecular_dynamics(
+    atoms, calc, temperature_K: float, equilibrate_ps: float, production_ps: float, seed: int = SEED
+):
+    """NVT run; returns the production frames: positions, temperature and potential energy.
+    ``seed`` draws the initial velocities, so replicas of a run differ only in it."""
     from ase import units
     from ase.md.nose_hoover_chain import NoseHooverChainNVT
     from ase.md.velocitydistribution import MaxwellBoltzmannDistribution, Stationary
 
     atoms = atoms.copy()
     atoms.calc = calc
-    MaxwellBoltzmannDistribution(atoms, temperature_K=temperature_K, rng=np.random.default_rng(SEED))
+    MaxwellBoltzmannDistribution(atoms, temperature_K=temperature_K, rng=np.random.default_rng(seed))
     Stationary(atoms)
     dyn = NoseHooverChainNVT(
         atoms, timestep=DT_FS * units.fs, temperature_K=temperature_K, tdamp=TDAMP_FS * units.fs
@@ -197,13 +268,21 @@ def msd(unwrapped: np.ndarray, mobile: np.ndarray, max_lag: int) -> tuple[np.nda
 
 
 def diffusion_coefficient(unwrapped: np.ndarray, mobile: np.ndarray, frame_ps: float) -> dict:
-    """D in cm^2/s from the slope of the MSD in the fit window."""
+    """D in cm^2/s from the slope of the MSD in the fit window, with the MSD at the end of
+    that window and its maximum over every lag up to the length of the run. Times the
+    number of mobile ions, that maximum is the total displacement from which He et al.
+    (npj Comput. Mater. 4, 18 (2018), Eq. 9) count the effective hops of a run."""
     n = len(unwrapped) - 1
     lo, hi = round(FIT[0] * n), round(FIT[1] * n)
-    m, f = msd(unwrapped, mobile, hi)
+    m, f = msd(unwrapped, mobile, n)
     lags = np.arange(lo, hi + 1) * frame_ps
     slope = np.polyfit(lags, m[lo : hi + 1], 1)[0]  # A^2/ps
-    return {"D_cm2_s": slope / 6 * 1e-4, "msd_end_A2": float(m[hi]), "framework_msd_end_A2": float(f[hi])}
+    return {
+        "D_cm2_s": slope / 6 * 1e-4,
+        "msd_end_A2": float(m[hi]),
+        "msd_max_A2": float(m.max()),
+        "framework_msd_end_A2": float(f[hi]),
+    }
 
 
 def score_run(positions: np.ndarray, numbers: np.ndarray, cell: np.ndarray, frame_ps: float) -> dict:
@@ -274,7 +353,7 @@ def _run_shard(models, labels, out, structures, names, index, count, device, dty
     runs = [
         (model, label, atoms, t)
         for atoms in read_structures(structures, names)
-        for t in opts["temperatures"]
+        for t in run_temperatures(atoms, opts["temperatures"])
         for model, label in zip(models, labels)
     ]
     for model, label, atoms, temperature in runs[index::count]:
@@ -293,6 +372,7 @@ def _run_shard(models, labels, out, structures, names, index, count, device, dty
             "model": label,
             "dtype": dtype,
             "temperature_K": temperature,
+            "seed": opts["seed"],
             "natoms": len(atoms),
             "n_mobile": atoms.get_chemical_symbols().count(MOBILE),
             "volume_A3": float(atoms.get_volume()),
@@ -305,7 +385,7 @@ def _run_shard(models, labels, out, structures, names, index, count, device, dty
                 rec["pressure_GPa"] = _pressure_GPa(atoms, calc)
                 t1 = time.time()
                 frames = molecular_dynamics(
-                    atoms, calc, temperature, opts["equilibrate_ps"], opts["production_ps"]
+                    atoms, calc, temperature, opts["equilibrate_ps"], opts["production_ps"], opts["seed"]
                 )
                 n_steps = _steps(opts["equilibrate_ps"]) + _steps(opts["production_ps"])
                 rec["ms_per_step"] = round((time.time() - t1) / n_steps * 1e3, 2)
@@ -339,6 +419,7 @@ def run_md(args: argparse.Namespace) -> None:
         "equilibrate_ps": args.equilibrate_ps,
         "production_ps": args.production_ps,
         "timeout": args.timeout,
+        "seed": args.seed,
     }
     for label in labels:
         (Path(args.out) / label).mkdir(parents=True, exist_ok=True)
@@ -366,6 +447,70 @@ def run_md(args: argparse.Namespace) -> None:
 
 
 # --------------------------------------------------------------------- summary
+def records(run_dir: Path, labels: list[str] | None = None) -> list[tuple[Path, dict]]:
+    """The record of every run under ``run_dir`` with its path, for these labels or for
+    every folder. A record is a JSON object with a ``model``; any other JSON file kept
+    in the run directory is passed over. The model of a record is the name of its
+    folder, and a record that names another model is refused: its runs would otherwise
+    be counted under a label they were not run with, or be missing from the tables."""
+    labels = labels or sorted(p.name for p in Path(run_dir).iterdir() if p.is_dir())
+    out = []
+    for label in labels:
+        for path in sorted((Path(run_dir) / label).glob("*.json")):
+            rec = json.loads(path.read_text())
+            if not isinstance(rec, dict) or "model" not in rec:
+                continue
+            if rec["model"] != label:
+                raise ValueError(f"{path}: the record is of the model {rec['model']!r}, not of its folder")
+            out.append((path, rec))
+    return out
+
+
+def _other_scores(rec: dict, score: dict) -> str | None:
+    """How ``score``, from a trajectory, departs from the scores its record holds: the
+    diffusivity or the MSD at the end of the fit window by more than SAME_SCORE, or one
+    of the two flags that decide whether the run enters a fit. None when it does not."""
+    for k in ("D_cm2_s", "msd_end_A2"):
+        if not abs(score[k] - rec[k]) <= SAME_SCORE * abs(rec[k]):
+            return f"{k} {rec[k]:.6g} in the record, {score[k]:.6g} from the trajectory"
+    for k in ("diffusive", "framework_flows"):
+        if bool(score[k]) != bool(rec[k]):
+            return f"{k} {rec[k]} in the record, {score[k]} from the trajectory"
+    return None
+
+
+def rescore(run_dir: Path, labels: list[str] | None = None) -> dict:
+    """Score every finished run again from the trajectory saved next to its record, and
+    rewrite the record with its other fields kept, so that records written by an older
+    analysis gain the scores of this one. A trajectory that does not give back the
+    scores of its record is not the one the record was written from (a later run, or a
+    file in the wrong folder): that record is left as it is and listed under
+    ``refused``. Returns how many records were rescored, how many have no trajectory
+    and how many are failed runs, which have nothing to score, the refused records with
+    what differs, and the largest relative change of the two scores that the fits rest
+    on among the rewritten records."""
+    done = {"rescored": 0, "no_trajectory": 0, "failed": 0, "refused": [], "D_cm2_s": 0.0, "msd_end_A2": 0.0}
+    for path, rec in records(run_dir, labels):
+        trajectory = path.with_suffix(".npz")
+        if "error" in rec:
+            done["failed"] += 1
+            continue
+        if not trajectory.exists():
+            done["no_trajectory"] += 1
+            continue
+        with np.load(trajectory) as z:
+            score = score_run(z["positions"], z["numbers"], z["cell"], float(z["frame_ps"]))
+        differs = _other_scores(rec, score)
+        if differs:
+            done["refused"].append(f"{path}: {differs}")
+            continue
+        for k in ("D_cm2_s", "msd_end_A2"):
+            done[k] = max(done[k], abs(score[k] / rec[k] - 1.0))
+        path.write_text(json.dumps({**rec, **score}))
+        done["rescored"] += 1
+    return done
+
+
 def aggregate(rows: list[dict]) -> list[dict]:
     """One row per model and material: the Arrhenius fit over the usable temperatures."""
     out = []
@@ -398,7 +543,7 @@ def aggregate(rows: list[dict]) -> list[dict]:
 
 
 def write_tables(run_dir: Path, labels: list[str], out: Path) -> None:
-    rows = [json.loads(p.read_text()) for label in labels for p in sorted((run_dir / label).glob("*.json"))]
+    rows = [rec for _, rec in records(run_dir, labels)]
     fields = list(dict.fromkeys(k for r in rows for k in r))
     out.mkdir(parents=True, exist_ok=True)
     with (out / "diffusion_runs.csv").open("w", newline="") as fh:
@@ -416,14 +561,51 @@ def write_tables(run_dir: Path, labels: list[str], out: Path) -> None:
 
 def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--fetch", default=None, help="write the structures from the Materials Project here")
+    p.add_argument(
+        "--aimd-cells",
+        default=None,
+        metavar="TABLE",
+        help="with --structures and --write: strain the structures to the cells of the AIMD runs in TABLE",
+    )
+    p.add_argument("--write", default=None, help="--aimd-cells: where to write the strained structures")
+    p.add_argument(
+        "--min-runs",
+        type=int,
+        default=MIN_AIMD_RUNS,
+        help="--aimd-cells: write a cell only for a temperature at which TABLE has at least this many "
+        "AIMD runs (default %(default)s, the rule of the reported runs: 498, 548, 598 and 648 K for "
+        "beta-Li3PS4)",
+    )
     p.add_argument("--models", nargs="+", default=[])
     p.add_argument("--labels", nargs="+", default=None)
     p.add_argument("--structures", default=None, help="extxyz written by --fetch")
     p.add_argument("--out", default=None, help="run directory (one folder per label)")
     p.add_argument("--summary", action="store_true", help="tabulate finished runs instead of running")
     p.add_argument("--tables", default="results/diffusion", help="--summary: where to write the tables")
+    p.add_argument(
+        "--rescore",
+        action="store_true",
+        help="score the finished runs under --out again from their saved trajectories and rewrite "
+        "their records (all labels unless --labels); a record without a trajectory is left as it is, "
+        "and so is one whose trajectory does not give back its diffusivity, which ends in an error "
+        "that names it",
+    )
     p.add_argument("--ids", nargs="+", default=None, choices=sorted(MATERIALS), help="only these materials")
-    p.add_argument("--temperatures", nargs="+", type=float, default=list(TEMPERATURES_K))
+    p.add_argument(
+        "--temperatures",
+        nargs="+",
+        type=float,
+        default=None,
+        help="default: 600-900 K, plus the lower temperatures of Li7P3S11 and beta-Li3PS4; a structure "
+        "written by --aimd-cells runs at its own temperature only, and this option selects which of "
+        "those structures run",
+    )
+    p.add_argument(
+        "--seed",
+        type=int,
+        default=SEED,
+        help="seed of the initial velocities; give a replica its own --labels",
+    )
     p.add_argument("--equilibrate-ps", type=float, default=EQUILIBRATE_PS)
     p.add_argument("--production-ps", type=float, default=PRODUCTION_PS)
     p.add_argument("--timeout", type=float, default=6 * 3600.0, help="seconds per run")
@@ -437,6 +619,21 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
 def run(args: argparse.Namespace) -> None:
     if args.fetch:
         fetch(Path(args.fetch))
+    elif args.aimd_cells:
+        aimd_cells(args.structures, args.aimd_cells, Path(args.write), args.min_runs)
+    elif args.rescore:
+        done = rescore(Path(args.out), args.labels)
+        print(
+            f"{done['rescored']} rescored, {done['no_trajectory']} without a trajectory, "
+            f"{done['failed']} failed runs, {len(done['refused'])} refused; largest relative change of D "
+            f"{done['D_cm2_s']:.1e}, of the MSD at the end of the fit window {done['msd_end_A2']:.1e}",
+            flush=True,
+        )
+        if done["refused"]:
+            raise ValueError(
+                "these records were left as they are, because their trajectories give other scores:\n"
+                + "\n".join(done["refused"])
+            )
     elif args.summary:
         write_tables(Path(args.out), args.labels, Path(args.tables))
     else:

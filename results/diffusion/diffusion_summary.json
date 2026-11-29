@@ -12,10 +12,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.19299680491308843,
-  "Ea_err_eV": 0.00641478916742767,
-  "D300_cm2_s": 2.3136227945405597e-07,
-  "sigma300_mS_cm": 29.338923767992803
+  "Ea_eV": 0.19299680491308804,
+  "Ea_err_eV": 0.006414789167428038,
+  "D300_cm2_s": 2.3136227945405843e-07,
+  "sigma300_mS_cm": 29.338923767993116
  },
  {
   "model": "ours",
@@ -30,10 +30,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.2281641769716491,
-  "Ea_err_eV": 0.030255244263629372,
-  "D300_cm2_s": 8.184435521888237e-08,
-  "sigma300_mS_cm": 6.814795230015815
+  "Ea_eV": 0.2281641769716486,
+  "Ea_err_eV": 0.030255244263629414,
+  "D300_cm2_s": 8.184435521888354e-08,
+  "sigma300_mS_cm": 6.814795230015913
  },
  {
   "model": "ours",
@@ -48,10 +48,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.3035616555345643,
-  "Ea_err_eV": 0.024273714659251728,
-  "D300_cm2_s": 8.970796590007218e-09,
-  "sigma300_mS_cm": 1.2284084124879648
+  "Ea_eV": 0.3035616555345644,
+  "Ea_err_eV": 0.02427371465925158,
+  "D300_cm2_s": 8.970796590007186e-09,
+  "sigma300_mS_cm": 1.2284084124879604
  },
  {
   "model": "ours",
@@ -67,9 +67,9 @@
    700.0
   ],
   "Ea_eV": 0.16612094832020613,
-  "Ea_err_eV": 0.01785582163541159,
-  "D300_cm2_s": 7.535868585199025e-07,
-  "sigma300_mS_cm": 74.57500235174794
+  "Ea_err_eV": 0.01785582163541143,
+  "D300_cm2_s": 7.535868585198998e-07,
+  "sigma300_mS_cm": 74.57500235174766
  },
  {
   "model": "ours",
@@ -87,10 +87,248 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.2664020363881282,
-  "Ea_err_eV": 0.005958785314199608,
-  "D300_cm2_s": 6.170817632937256e-08,
-  "sigma300_mS_cm": 7.115312020285371
+  "Ea_eV": 0.2664020363881281,
+  "Ea_err_eV": 0.005958785314199649,
+  "D300_cm2_s": 6.170817632937279e-08,
+  "sigma300_mS_cm": 7.115312020285397
+ },
+ {
+  "model": "ours",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.37972891433185985,
+  "Ea_err_eV": 0.028444273193873184,
+  "D300_cm2_s": 5.613055063606673e-09,
+  "sigma300_mS_cm": 0.6031318616030078
+ },
+ {
+  "model": "ours_s1",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.12814534699414018,
+  "Ea_err_eV": 0.03408327585287662,
+  "D300_cm2_s": 1.0733488996288762e-06,
+  "sigma300_mS_cm": 136.11078528867984
+ },
+ {
+  "model": "ours_s1",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.265282385149356,
+  "Ea_err_eV": 0.016605365744631544,
+  "D300_cm2_s": 3.5014515627538163e-08,
+  "sigma300_mS_cm": 2.915494336068884
+ },
+ {
+  "model": "ours_s1",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.30248721188007505,
+  "Ea_err_eV": 0.054721573622569686,
+  "D300_cm2_s": 7.976441746237826e-09,
+  "sigma300_mS_cm": 1.0922472764250755
+ },
+ {
+  "model": "ours_s1",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 1,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0
+  ],
+  "Ea_eV": 0.1548763693633708,
+  "Ea_err_eV": 0.0114963278176642,
+  "D300_cm2_s": 1.0007028156069406e-06,
+  "sigma300_mS_cm": 99.02961282241819
+ },
+ {
+  "model": "ours_s1",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.29857692976940614,
+  "Ea_err_eV": 0.014721925105374414,
+  "D300_cm2_s": 2.857684408629994e-08,
+  "sigma300_mS_cm": 3.2950765088853555
+ },
+ {
+  "model": "ours_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "ours_s2",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.1495029719489063,
+  "Ea_err_eV": 0.029203414179505744,
+  "D300_cm2_s": 6.074597507115888e-07,
+  "sigma300_mS_cm": 77.0316378292355
+ },
+ {
+  "model": "ours_s2",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2560935416771034,
+  "Ea_err_eV": 0.03127712334016625,
+  "D300_cm2_s": 3.749830428400925e-08,
+  "sigma300_mS_cm": 3.122307757021602
+ },
+ {
+  "model": "ours_s2",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.3892338141459922,
+  "Ea_err_eV": 0.02012568201072799,
+  "D300_cm2_s": 1.1526758441441055e-09,
+  "sigma300_mS_cm": 0.15784068779304983
+ },
+ {
+  "model": "ours_s2",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 1,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0
+  ],
+  "Ea_eV": 0.16344122946342898,
+  "Ea_err_eV": 0.01139092887653765,
+  "D300_cm2_s": 8.391424596048055e-07,
+  "sigma300_mS_cm": 83.0415899520721
+ },
+ {
+  "model": "ours_s2",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2844863118629626,
+  "Ea_err_eV": 0.016847519559181588,
+  "D300_cm2_s": 3.7948561079763055e-08,
+  "sigma300_mS_cm": 4.3756900440897715
+ },
+ {
+  "model": "ours_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
  },
  {
   "model": "authors_envtok",
@@ -105,8 +343,8 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.16159064215934107,
-  "Ea_err_eV": 0.023003167260307766,
+  "Ea_eV": 0.16159064215934102,
+  "Ea_err_eV": 0.023003167260307756,
   "D300_cm2_s": 5.070669510342545e-07,
   "sigma300_mS_cm": 64.30088196212111
  },
@@ -123,10 +361,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.2514381127807746,
-  "Ea_err_eV": 0.027245012611214304,
-  "D300_cm2_s": 6.18952986872913e-08,
-  "sigma300_mS_cm": 5.1537309460926926
+  "Ea_eV": 0.2514381127807749,
+  "Ea_err_eV": 0.0272450126112144,
+  "D300_cm2_s": 6.189529868729087e-08,
+  "sigma300_mS_cm": 5.153730946092656
  },
  {
   "model": "authors_envtok",
@@ -141,10 +379,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.3983312324508857,
-  "Ea_err_eV": 0.023480875724517448,
-  "D300_cm2_s": 1.105934607391277e-09,
-  "sigma300_mS_cm": 0.15144021623389928
+  "Ea_eV": 0.39833123245088603,
+  "Ea_err_eV": 0.02348087572451777,
+  "D300_cm2_s": 1.1059346073912653e-09,
+  "sigma300_mS_cm": 0.15144021623389767
  },
  {
   "model": "authors_envtok",
@@ -161,10 +399,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.17437765508494713,
-  "Ea_err_eV": 0.012175421051486678,
-  "D300_cm2_s": 6.595339631198848e-07,
-  "sigma300_mS_cm": 65.26752197792482
+  "Ea_eV": 0.174377655084947,
+  "Ea_err_eV": 0.01217542105148681,
+  "D300_cm2_s": 6.595339631198883e-07,
+  "sigma300_mS_cm": 65.26752197792516
  },
  {
   "model": "authors_envtok",
@@ -182,10 +420,250 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.21365850885413465,
-  "Ea_err_eV": 0.012545286711068089,
-  "D300_cm2_s": 2.0248919220648743e-07,
-  "sigma300_mS_cm": 23.348182833899422
+  "Ea_eV": 0.21365850885413398,
+  "Ea_err_eV": 0.012545286711068039,
+  "D300_cm2_s": 2.0248919220649066e-07,
+  "sigma300_mS_cm": 23.348182833899788
+ },
+ {
+  "model": "authors_envtok",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.18944072993667463,
+  "Ea_err_eV": 0.016018178153561994,
+  "D300_cm2_s": 3.6759690747236554e-07,
+  "sigma300_mS_cm": 39.49888333731343
+ },
+ {
+  "model": "authors_envtok_s1",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.14725185342532177,
+  "Ea_err_eV": 0.020369394736492095,
+  "D300_cm2_s": 6.90393785075776e-07,
+  "sigma300_mS_cm": 87.54845724216909
+ },
+ {
+  "model": "authors_envtok_s1",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2491040569796764,
+  "Ea_err_eV": 0.01579100589759225,
+  "D300_cm2_s": 6.755347982962514e-08,
+  "sigma300_mS_cm": 5.6248611267413136
+ },
+ {
+  "model": "authors_envtok_s1",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.33239932749897555,
+  "Ea_err_eV": 0.006756427777333784,
+  "D300_cm2_s": 5.222314721491537e-09,
+  "sigma300_mS_cm": 0.7151132312693298
+ },
+ {
+  "model": "authors_envtok_s1",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.17121449820225978,
+  "Ea_err_eV": 0.010992829379123749,
+  "D300_cm2_s": 7.011048620094122e-07,
+  "sigma300_mS_cm": 69.38138071550908
+ },
+ {
+  "model": "authors_envtok_s1",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.22165344852017038,
+  "Ea_err_eV": 0.005356597754267715,
+  "D300_cm2_s": 1.7358750241275034e-07,
+  "sigma300_mS_cm": 20.015649723565847
+ },
+ {
+  "model": "authors_envtok_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "authors_envtok_s2",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.17339280639975976,
+  "Ea_err_eV": 0.005939215145168316,
+  "D300_cm2_s": 3.683037341882303e-07,
+  "sigma300_mS_cm": 46.704394537923626
+ },
+ {
+  "model": "authors_envtok_s2",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.24900237903565725,
+  "Ea_err_eV": 0.010527211465645987,
+  "D300_cm2_s": 6.781897758197367e-08,
+  "sigma300_mS_cm": 5.646967878165354
+ },
+ {
+  "model": "authors_envtok_s2",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2787027842653683,
+  "Ea_err_eV": 0.060226823710777484,
+  "D300_cm2_s": 1.6918919794165993e-08,
+  "sigma300_mS_cm": 2.316777913403332
+ },
+ {
+  "model": "authors_envtok_s2",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.17752929681917481,
+  "Ea_err_eV": 0.007656692003668074,
+  "D300_cm2_s": 5.7884549026223e-07,
+  "sigma300_mS_cm": 57.282585689443025
+ },
+ {
+  "model": "authors_envtok_s2",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.1967925075033513,
+  "Ea_err_eV": 0.007759844125247339,
+  "D300_cm2_s": 3.0369014765899644e-07,
+  "sigma300_mS_cm": 35.01724222972622
+ },
+ {
+  "model": "authors_envtok_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
  },
  {
   "model": "mace_omat0",
@@ -200,10 +678,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.14877054074510768,
-  "Ea_err_eV": 0.03150942083046392,
-  "D300_cm2_s": 6.415544614356051e-07,
-  "sigma300_mS_cm": 81.35516939706102
+  "Ea_eV": 0.14877054074510784,
+  "Ea_err_eV": 0.03150942083046408,
+  "D300_cm2_s": 6.415544614356016e-07,
+  "sigma300_mS_cm": 81.35516939706059
  },
  {
   "model": "mace_omat0",
@@ -218,10 +696,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.23321243777960893,
-  "Ea_err_eV": 0.014576484242388516,
-  "D300_cm2_s": 8.745516657980983e-08,
-  "sigma300_mS_cm": 7.281981151350381
+  "Ea_eV": 0.23321243777960785,
+  "Ea_err_eV": 0.014576484242388362,
+  "D300_cm2_s": 8.745516657981263e-08,
+  "sigma300_mS_cm": 7.281981151350615
  },
  {
   "model": "mace_omat0",
@@ -236,10 +714,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.27751019450972686,
-  "Ea_err_eV": 0.04593085390309947,
-  "D300_cm2_s": 1.4468307037300975e-08,
-  "sigma300_mS_cm": 1.981205336756503
+  "Ea_eV": 0.277510194509727,
+  "Ea_err_eV": 0.04593085390309926,
+  "D300_cm2_s": 1.4468307037300922e-08,
+  "sigma300_mS_cm": 1.9812053367564957
  },
  {
   "model": "mace_omat0",
@@ -256,10 +734,10 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.1707536540263811,
-  "Ea_err_eV": 0.008298049114605523,
-  "D300_cm2_s": 6.675736509524875e-07,
-  "sigma300_mS_cm": 66.06312998547584
+  "Ea_eV": 0.17075365402638093,
+  "Ea_err_eV": 0.008298049114605483,
+  "D300_cm2_s": 6.675736509524911e-07,
+  "sigma300_mS_cm": 66.0631299854762
  },
  {
   "model": "mace_omat0",
@@ -277,9 +755,782 @@
    800.0,
    900.0
   ],
-  "Ea_eV": 0.2861205096564405,
-  "Ea_err_eV": 0.02594203168921519,
+  "Ea_eV": 0.28612050965644037,
+  "Ea_err_eV": 0.025942031689215328,
   "D300_cm2_s": 3.700564111636734e-08,
   "sigma300_mS_cm": 4.266965882255758
+ },
+ {
+  "model": "mace_omat0",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.5214728901644183,
+  "Ea_err_eV": 0.04752755981883914,
+  "D300_cm2_s": 3.334989697039034e-10,
+  "sigma300_mS_cm": 0.035835004674077645
+ },
+ {
+  "model": "mace_omat0_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "mace_omat0_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "direct",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.12992721057677234,
+  "Ea_err_eV": 0.02216918910697462,
+  "D300_cm2_s": 9.53309082574885e-07,
+  "sigma300_mS_cm": 120.88860192334775
+ },
+ {
+  "model": "direct",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.22343964346018322,
+  "Ea_err_eV": 0.01732508058009179,
+  "D300_cm2_s": 1.0913051675299422e-07,
+  "sigma300_mS_cm": 9.086785802497056
+ },
+ {
+  "model": "direct",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2766807839652816,
+  "Ea_err_eV": 0.033435895496200345,
+  "D300_cm2_s": 1.9843730012342764e-08,
+  "sigma300_mS_cm": 2.717284316696578
+ },
+ {
+  "model": "direct",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 1,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0
+  ],
+  "Ea_eV": 0.15589299248681665,
+  "Ea_err_eV": 0.010454080852736811,
+  "D300_cm2_s": 8.836512219682392e-07,
+  "sigma300_mS_cm": 87.44617984161141
+ },
+ {
+  "model": "direct",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.21623461661688853,
+  "Ea_err_eV": 0.007150429248696969,
+  "D300_cm2_s": 1.7698205019453643e-07,
+  "sigma300_mS_cm": 20.407060847211035
+ },
+ {
+  "model": "direct",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.20968689530186893,
+  "Ea_err_eV": 0.011207158042049307,
+  "D300_cm2_s": 2.503844276660644e-07,
+  "sigma300_mS_cm": 26.904212458874824
+ },
+ {
+  "model": "direct_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "direct_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm1",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.16583841819261871,
+  "Ea_err_eV": 0.01692955717658855,
+  "D300_cm2_s": 4.4668626712105853e-07,
+  "sigma300_mS_cm": 56.64404055059659
+ },
+ {
+  "model": "rdm1",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.24052739840880985,
+  "Ea_err_eV": 0.002285358421407288,
+  "D300_cm2_s": 6.98143942313335e-08,
+  "sigma300_mS_cm": 5.813116854812364
+ },
+ {
+  "model": "rdm1",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.30173747972788395,
+  "Ea_err_eV": 0.007897413246551549,
+  "D300_cm2_s": 1.0496254988481413e-08,
+  "sigma300_mS_cm": 1.4372957627678145
+ },
+ {
+  "model": "rdm1",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.17716322203262094,
+  "Ea_err_eV": 0.008794669133699324,
+  "D300_cm2_s": 5.696032792144645e-07,
+  "sigma300_mS_cm": 56.36797590978713
+ },
+ {
+  "model": "rdm1",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.25140597495066047,
+  "Ea_err_eV": 0.011931438291528223,
+  "D300_cm2_s": 7.405050433014952e-08,
+  "sigma300_mS_cm": 8.538454300710075
+ },
+ {
+  "model": "rdm1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.39647382936629666,
+  "Ea_err_eV": 0.036660955827497906,
+  "D300_cm2_s": 3.5604530666140593e-09,
+  "sigma300_mS_cm": 0.3825764511273558
+ },
+ {
+  "model": "rdm1_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm1_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm2",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.14750247201907965,
+  "Ea_err_eV": 0.021922369128221323,
+  "D300_cm2_s": 7.16377061012427e-07,
+  "sigma300_mS_cm": 90.84338221328785
+ },
+ {
+  "model": "rdm2",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2226740678948854,
+  "Ea_err_eV": 0.011931504229976513,
+  "D300_cm2_s": 1.1173364350931232e-07,
+  "sigma300_mS_cm": 9.303535946775675
+ },
+ {
+  "model": "rdm2",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2890624418572299,
+  "Ea_err_eV": 0.005538777666318949,
+  "D300_cm2_s": 1.970509832646955e-08,
+  "sigma300_mS_cm": 2.6983009045262767
+ },
+ {
+  "model": "rdm2",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.18158194026163502,
+  "Ea_err_eV": 0.00885961403703023,
+  "D300_cm2_s": 5.93389286169035e-07,
+  "sigma300_mS_cm": 58.72184063622322
+ },
+ {
+  "model": "rdm2",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.25703286776863243,
+  "Ea_err_eV": 0.011974937110773784,
+  "D300_cm2_s": 7.329825272746186e-08,
+  "sigma300_mS_cm": 8.451715311012615
+ },
+ {
+  "model": "rdm2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.24403229886863573,
+  "Ea_err_eV": 0.005251077161902686,
+  "D300_cm2_s": 1.4726704962307798e-07,
+  "sigma300_mS_cm": 15.824083103663202
+ },
+ {
+  "model": "rdm2_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm2_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm3",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.13472319206880656,
+  "Ea_err_eV": 0.013455671217042699,
+  "D300_cm2_s": 9.101974195254003e-07,
+  "sigma300_mS_cm": 115.42163557643549
+ },
+ {
+  "model": "rdm3",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.22964703715356355,
+  "Ea_err_eV": 0.007337530596793239,
+  "D300_cm2_s": 9.083659881285944e-08,
+  "sigma300_mS_cm": 7.563537138819286
+ },
+ {
+  "model": "rdm3",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.31941729921494266,
+  "Ea_err_eV": 0.013183710811908056,
+  "D300_cm2_s": 8.424141305448778e-09,
+  "sigma300_mS_cm": 1.1535526353510037
+ },
+ {
+  "model": "rdm3",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.17859120839355178,
+  "Ea_err_eV": 0.007773956354422509,
+  "D300_cm2_s": 5.603426551776589e-07,
+  "sigma300_mS_cm": 55.45154397959153
+ },
+ {
+  "model": "rdm3",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.19789907916056163,
+  "Ea_err_eV": 0.008167145574524715,
+  "D300_cm2_s": 3.069145943026838e-07,
+  "sigma300_mS_cm": 35.38903970175225
+ },
+ {
+  "model": "rdm3",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.22865796157626062,
+  "Ea_err_eV": 0.007049807050831936,
+  "D300_cm2_s": 2.035469331520812e-07,
+  "sigma300_mS_cm": 21.87144778100832
+ },
+ {
+  "model": "rdm3_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm3_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm4",
+  "id": "LGPS",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.16044761575524114,
+  "Ea_err_eV": 0.015008407180418088,
+  "D300_cm2_s": 4.978483171315142e-07,
+  "sigma300_mS_cm": 63.13187205283191
+ },
+ {
+  "model": "rdm4",
+  "id": "Li3InCl6",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.2730230135537877,
+  "Ea_err_eV": 0.02307115630513346,
+  "D300_cm2_s": 3.23077729259722e-08,
+  "sigma300_mS_cm": 2.690116578468123
+ },
+ {
+  "model": "rdm4",
+  "id": "Li6PS5Cl",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.3941449295384379,
+  "Ea_err_eV": 0.06007917472143317,
+  "D300_cm2_s": 1.581689547876752e-09,
+  "sigma300_mS_cm": 0.21658731496826017
+ },
+ {
+  "model": "rdm4",
+  "id": "Li7P3S11",
+  "n_runs": 6,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   700.0,
+   800.0,
+   900.0
+  ],
+  "Ea_eV": 0.17569892033354417,
+  "Ea_err_eV": 0.004691011416169538,
+  "D300_cm2_s": 6.633887158343348e-07,
+  "sigma300_mS_cm": 65.6489885461053
+ },
+ {
+  "model": "rdm4",
+  "id": "beta-Li3PS4",
+  "n_runs": 7,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 1,
+  "temperatures_fitted_K": [
+   500.0,
+   550.0,
+   600.0,
+   650.0,
+   700.0,
+   800.0
+  ],
+  "Ea_eV": 0.35470870126374754,
+  "Ea_err_eV": 0.026040897364519113,
+  "D300_cm2_s": 6.9824344180495926e-09,
+  "sigma300_mS_cm": 0.8051153429072293
+ },
+ {
+  "model": "rdm4",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 4,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0,
+   598.0,
+   648.0
+  ],
+  "Ea_eV": 0.3802914550865872,
+  "Ea_err_eV": 0.024498191810115047,
+  "D300_cm2_s": 4.486161335931628e-09,
+  "sigma300_mS_cm": 0.48204530462120554
+ },
+ {
+  "model": "rdm4_s1",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
+ },
+ {
+  "model": "rdm4_s2",
+  "id": "beta-Li3PS4_aimdcell",
+  "n_runs": 2,
+  "n_failed": 0,
+  "n_not_diffusive": 0,
+  "n_framework_flows": 0,
+  "temperatures_fitted_K": [
+   498.0,
+   548.0
+  ],
+  "Ea_eV": null,
+  "Ea_err_eV": null,
+  "D300_cm2_s": null,
+  "sigma300_mS_cm": null
  }
 ]

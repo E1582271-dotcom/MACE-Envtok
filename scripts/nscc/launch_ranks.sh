@@ -1,5 +1,5 @@
 #!/bin/bash
-# Started once per node (mpiexec --ppn 1). Starts one process per GPU that this
+# Started once per node by pbsdsh. Starts one process per GPU that this
 # job owns on this node, numbered consistently across nodes.
 #
 # $PBS_NODEFILE has one line per rank (chunks of 1 GPU with mpiprocs=1), so a node

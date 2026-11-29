@@ -16,15 +16,22 @@ import torch
 
 from ..data.frames import Frames
 from ..data.samplers import eval_shards
-from ..model.backends import load_weights
+from ..model.backends import check_backend, load_weights
 from ..model.mace import MACE, MACEConfig
 from . import predictions
 from .metrics import evaluate
 
 
 def load_model(path: str, device: torch.device, dtype: torch.dtype, backend: str | None = None) -> MACE:
-    """``backend``: None keeps the backend the model was trained with."""
+    """``backend``: None keeps the backend the model was trained with.
+
+    Building a model reads torch's default dtype, so this sets it to ``dtype``, and leaves
+    it set: the commands and benchmark runners that call this work at one precision for
+    the rest of their process. ``envtok_mace.load_model`` is the same loader with the
+    default put back, for use inside other programs."""
     path = str(path)
+    if backend is not None:
+        check_backend(backend)
     torch.set_default_dtype(dtype)
     if path.endswith(".model"):  # published mace-torch model (trusted, checksum-verified file)
         from ..model.mace_compat import from_mace

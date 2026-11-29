@@ -11,5 +11,5 @@
   "median_s_per_step_authors": 0.3027077622469988,
   "median_speedup": 1.347492819174907
  },
- "note": "Median wall seconds per MD step over each full NPT run, against the authors' EnvTok runs on the same structures. 70 runs used the cuEquivariance backend; the 10 runs re-done after a cuEquivariance kernel fault used e3nn. Speed sets how far a run gets within the protocol's 1,800 s budget, hence the speed-matched rows in stability_summary.json."
+ "note": "Median wall seconds per MD step over each full NPT run, against the authors' EnvTok runs on the same structures. 70 runs used the cuEquivariance backend; the 10 runs of one rank were re-done with e3nn after they failed because the calculator did not make its own GPU current. Speed sets how far a run gets within the protocol's 1,800 s budget, hence the speed-matched rows in stability_summary.json."
 }

@@ -1,0 +1,26 @@
+#!/bin/bash
+# The authors' DIRECT and random subsets, pulled from raw OMat24 in one scan for the
+# subset census (cell sizes, forces and elements of what each selection method picked).
+# CPU only. The EnvTok training set of extract.pbs is not rebuilt.
+#   qsub -P <project> scripts/nscc/extract_subsets.pbs
+#PBS -N envtok-subsets
+#PBS -q normal
+#PBS -l select=1:ncpus=128:mem=440gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+set -euo pipefail
+cd "${PBS_O_WORKDIR:-$PWD}"
+. scripts/nscc/env.sh
+
+RAW=$ENVTOK_SCRATCH/raw/omat24
+LISTS=$REPO_DIR/local/zenodo/subsets/subsets
+OUT=${OUT:-$ENVTOK_SCRATCH/subsets}
+mkdir -p "$OUT"
+
+# The random lists end without a newline, so the files are joined record by record.
+awk 1 "$LISTS"/direct_subset_mat_ids_460k.txt "$LISTS"/random_subset_mat_ids_rdm[1-4]_356k.txt \
+    | sort -u > "$OUT/baseline_ids.txt"
+wc -l "$OUT/baseline_ids.txt"
+
+envtok-mace extract --omat-dir "$RAW/train" --ids "$OUT/baseline_ids.txt" \
+    --out "$OUT/baseline_frames.h5" --workers "${NW:-120}"
