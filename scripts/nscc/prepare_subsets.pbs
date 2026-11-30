@@ -1,0 +1,65 @@
+#!/bin/bash
+# Training files for the authors' DIRECT and random subsets: each id list is taken out
+# of the Frames file that extract_subsets.pbs wrote, and neighbour lists are added.
+# Then the largest batch a GPU will see is compared with that of the EnvTok training
+# set, whose peak memory is known (8.8 GB at 128 structures per GPU). CPU only.
+#   qsub -P <project> scripts/nscc/prepare_subsets.pbs
+#PBS -N envtok-prepare
+#PBS -q normal
+#PBS -l select=1:ncpus=128:mem=440gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+set -euo pipefail
+cd "${PBS_O_WORKDIR:-$PWD}"
+. scripts/nscc/env.sh
+
+SRC=${SRC:-$ENVTOK_DATA/subsets/baseline_frames.h5}
+LISTS=$REPO_DIR/local/zenodo/subsets/subsets
+OUT=${OUT:-$ENVTOK_SCRATCH/subsets}
+NW=${NW:-120}
+mkdir -p "$OUT"
+
+# label, id list, number of structures (results/subsets/census.csv)
+while read -r label list expect; do
+    if [ -f "$OUT/train_$label.h5" ]; then
+        echo "$OUT/train_$label.h5 exists; skipped"
+        continue
+    fi
+    envtok-mace subset --src "$SRC" --ids "$LISTS/$list" --expect "$expect" --dst "$OUT/frames_$label.h5"
+    envtok-mace preprocess --src "$OUT/frames_$label.h5" --dst "$OUT/train_$label.tmp.h5" --workers "$NW"
+    mv "$OUT/train_$label.tmp.h5" "$OUT/train_$label.h5"
+    rm "$OUT/frames_$label.h5"
+done <<EOF
+direct direct_subset_mat_ids_460k.txt 458754
+rdm1 random_subset_mat_ids_rdm1_356k.txt 356249
+rdm2 random_subset_mat_ids_rdm2_356k.txt 356249
+rdm3 random_subset_mat_ids_rdm3_356k.txt 356249
+rdm4 random_subset_mat_ids_rdm4_356k.txt 356247
+EOF
+
+# The sampler deals a global batch of 1,024 structures to the GPUs so that each gets
+# the same cost (edges + atoms), so a GPU's largest batch is the largest global batch
+# divided by the number of GPUs. Memory grows with that cost.
+python - "$ENVTOK_DATA/envtok_train.h5" "$OUT"/train_*.h5 <<'PY' | tee "$OUT/batch_extremes.txt"
+import sys
+import h5py
+import numpy as np
+from envtok_mace.data.samplers import TrainPlan
+
+EPOCHS, RANKS = 200, 8
+print(f"{'file':<22}{'structures':>11}{'atoms':>10}{'avg_nb':>8}{'steps':>6}"
+      f"{'mean cost/GPU':>15}{'max cost/GPU':>14}{'max / EnvTok max':>18}")
+reference = None
+for path in sys.argv[1:]:
+    with h5py.File(path, "r") as h:
+        atoms = np.diff(h["atom_ptr"][:])
+        edges = np.diff(h["edge_ptr"][:])
+        avg_nb = h.attrs["avg_num_neighbors"]
+    cost = (edges + atoms).astype(np.float64)
+    plan = TrainPlan(cost, 128, RANKS, 1, seed=1)
+    totals = np.concatenate([cost[plan.global_batches(e)].sum(axis=1) for e in range(EPOCHS)]) / RANKS
+    reference = reference or totals.max()
+    name = path.rsplit("/", 1)[-1]
+    print(f"{name:<22}{len(atoms):>11,}{int(atoms.sum()):>10,}{avg_nb:>8.2f}{plan.steps_per_epoch:>6}"
+          f"{totals.mean():>15,.0f}{totals.max():>14,.0f}{totals.max() / reference:>18.2f}")
+PY
