@@ -1,0 +1,6 @@
+{
+ "seed": 0,
+ "resamples": 10000,
+ "interval": "95 % percentile bootstrap",
+ "resampled": "host structures for the Li barriers, structures elsewhere"
+}

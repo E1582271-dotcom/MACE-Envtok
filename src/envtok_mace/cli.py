@@ -23,6 +23,27 @@ COMMANDS = {
     "wbm": ("envtok_mace.bench.wbm", "relaxation of WBM structures against their DFT geometry (RMSD)"),
     "latent": ("envtok_mace.analysis.latent", "latent-space distance from the training data vs force error"),
     "id-ood": ("envtok_mace.analysis.id_ood", "one table of all benchmarks grouped ID / shift / OOD"),
+    "subsets": (
+        "envtok_mace.analysis.subsets",
+        "census of the six training subsets and a relabelling-cost proxy",
+    ),
+    "paired": (
+        "envtok_mace.analysis.paired",
+        "paired statistics on common items, and the noise floor of each metric",
+    ),
+    "transport": (
+        "envtok_mace.analysis.transport",
+        "Li diffusion with errors, weighted fits and AIMD comparisons",
+    ),
+    "transport-tables": (
+        "envtok_mace.analysis.transport_tables",
+        "the Li-transport tables of docs/RESULTS.md, from results/diffusion",
+    ),
+    "scaling": ("envtok_mace.analysis.scaling", "MatCalc metrics against the amount of random training data"),
+    "theory-level": (
+        "envtok_mace.analysis.theory_level",
+        "per-element errors on MatPES against held-out OMat24",
+    ),
     "learning-curves": ("envtok_mace.analysis.learning", "train vs val loss, and errors per epoch"),
     "accuracy": ("envtok_mace.analysis.accuracy", "parity histograms and error breakdowns from predictions"),
     "figures": ("envtok_mace.plots.figures", "draw every figure from results/ (SVG, PDF, PNG)"),

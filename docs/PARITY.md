@@ -1,6 +1,8 @@
 # Parity with the reference mace-torch implementation
 
-The model in `src/envtok_mace/model/` is written independently of mace-torch.
+The model in `src/envtok_mace/model/` is written without importing mace-torch. It
+follows mace-torch's conventions (the path ordering of the coupling tensors, the
+cuEquivariance O(3) adapter, the parameter layout) so that its weights load.
 
 - **e3nn primitives** (spherical harmonics, Wigner 3j symbols, `o3.Linear`,
   `o3.TensorProduct`, `o3.FullyConnectedTensorProduct`, `FullyConnectedNet`,
@@ -12,9 +14,10 @@ The model in `src/envtok_mace/model/` is written independently of mace-torch.
   - model assembly;
   - forces and stress by autograd.
 
-mace-torch v0.3.14 is used only as an oracle in the tests below
+mace-torch v0.3.14 is the oracle in the tests below
 (`tests/test_parity_mace.py`). Weights are copied into our model through an
-explicit name mapping (`model/mace_compat.py`) that must cover every parameter.
+explicit name mapping (`model/mace_compat.py`) that must cover every parameter
+on both sides.
 
 ## Results
 

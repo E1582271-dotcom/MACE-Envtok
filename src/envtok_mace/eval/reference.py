@@ -35,16 +35,22 @@ def predict_with_mace(
     from ..data.batch import collate
     from ..model.mace_compat import mace_input_dict
 
+    # mace-torch's forward builds some tensors at torch's default dtype: a float64 model
+    # under a float32 default is off by 1e-9 eV/A. The caller's default is put back after.
+    old = torch.get_default_dtype()
     torch.set_default_dtype(dtype)
-    ref = load_mace_model(model_path, device, dtype)
-    energy, forces, stress = [], [], []
-    for start in range(0, len(indices), batch_size):
-        batch = collate(frames, indices[start : start + batch_size]).to(device=device, dtype=dtype)
-        out = ref(mace_input_dict(batch, ref), compute_force=True, compute_stress=True)
-        energy.append(out["energy"].detach().cpu().numpy())
-        forces.append(out["forces"].detach().cpu().numpy())
-        s = out["stress"].detach().cpu().numpy()
-        stress.append(s[:, [0, 1, 2, 1, 0, 0], [0, 1, 2, 2, 2, 1]])  # 3x3 -> ASE Voigt
+    try:
+        ref = load_mace_model(model_path, device, dtype)
+        energy, forces, stress = [], [], []
+        for start in range(0, len(indices), batch_size):
+            batch = collate(frames, indices[start : start + batch_size]).to(device=device, dtype=dtype)
+            out = ref(mace_input_dict(batch, ref), compute_force=True, compute_stress=True)
+            energy.append(out["energy"].detach().cpu().numpy())
+            forces.append(out["forces"].detach().cpu().numpy())
+            s = out["stress"].detach().cpu().numpy()
+            stress.append(s[:, [0, 1, 2, 1, 0, 0], [0, 1, 2, 2, 2, 1]])  # 3x3 -> ASE Voigt
+    finally:
+        torch.set_default_dtype(old)
     return dict(energy=np.concatenate(energy), forces=np.concatenate(forces), stress=np.concatenate(stress))
 
 

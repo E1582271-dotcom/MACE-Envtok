@@ -1,0 +1,170 @@
+{
+ "pooled_energy_mae_meV_per_atom": {
+  "ours": {
+   "matpes_bulk": 128.48980238548242,
+   "heldout_omat24": 24.590038260905136,
+   "matpes_bulk_minus_heldout_omat24": 103.89976412457729,
+   "matpes_bulk_over_heldout_omat24": 5.225278668629157
+  },
+  "authors_envtok": {
+   "matpes_bulk": 130.25088615361548,
+   "heldout_omat24": 25.467068024717783,
+   "matpes_bulk_minus_heldout_omat24": 104.7838181288977,
+   "matpes_bulk_over_heldout_omat24": 5.114482987487873
+  },
+  "mace_omat0": {
+   "matpes_bulk": 118.048376080585,
+   "heldout_omat24": 17.473240288314965,
+   "matpes_bulk_minus_heldout_omat24": 100.57513579227003,
+   "matpes_bulk_over_heldout_omat24": 6.755952195056148
+  }
+ },
+ "pooled_force_mae_meV_per_A": {
+  "ours": {
+   "matpes_bulk": 143.30598440328586,
+   "heldout_omat24": 109.36953956261154,
+   "matpes_bulk_minus_heldout_omat24": 33.936444840674326,
+   "matpes_bulk_over_heldout_omat24": 1.3102915581101673
+  },
+  "authors_envtok": {
+   "matpes_bulk": 148.59570230810152,
+   "heldout_omat24": 112.10179515944526,
+   "matpes_bulk_minus_heldout_omat24": 36.49390714865626,
+   "matpes_bulk_over_heldout_omat24": 1.3255425758057668
+  },
+  "mace_omat0": {
+   "matpes_bulk": 126.40139565152286,
+   "heldout_omat24": 84.53662763498909,
+   "matpes_bulk_minus_heldout_omat24": 41.86476801653377,
+   "matpes_bulk_over_heldout_omat24": 1.4952263792364275
+  }
+ },
+ "heldout_omat24_force_mae_at_matpes_bulk_composition_meV_per_A": {
+  "ours": 143.8387582140703,
+  "authors_envtok": 147.98071290519752,
+  "mace_omat0": 106.09073683599154
+ },
+ "min_atoms_on_matpes_bulk": 1000,
+ "n_elements": 63,
+ "n_elements_by_group": {
+  "u_metal": 8,
+  "o_f": 2,
+  "other": 53
+ },
+ "median_per_element_energy_mae_meV_per_atom": {
+  "ours": {
+   "matpes_bulk": {
+    "u_metal": 208.614,
+    "o_f": 314.69550000000004,
+    "other": 68.5664
+   },
+   "heldout_omat24": {
+    "u_metal": 34.5842,
+    "o_f": 43.172250000000005,
+    "other": 23.0444
+   }
+  },
+  "authors_envtok": {
+   "matpes_bulk": {
+    "u_metal": 209.822,
+    "o_f": 316.076,
+    "other": 71.1162
+   },
+   "heldout_omat24": {
+    "u_metal": 34.4401,
+    "o_f": 42.638549999999995,
+    "other": 23.9718
+   }
+  },
+  "mace_omat0": {
+   "matpes_bulk": {
+    "u_metal": 198.872,
+    "o_f": 302.1345,
+    "other": 59.2082
+   },
+   "heldout_omat24": {
+    "u_metal": 24.948500000000003,
+    "o_f": 29.2945,
+    "other": 16.0042
+   }
+  }
+ },
+ "per_element_energy_mae_ratio_matpes_bulk_over_heldout_omat24": {
+  "ours": {
+   "n_elements_above_1": 63,
+   "min": 1.42608227656497,
+   "median": 3.473371286364508,
+   "max": 20.883492443553056,
+   "median_u_metals_o_f": 6.8847732836302145,
+   "median_other": 2.871023215821152,
+   "mann_whitney_p": 9.50703585486626e-05
+  },
+  "authors_envtok": {
+   "n_elements_above_1": 63,
+   "min": 1.4576822843848918,
+   "median": 3.3365341750031208,
+   "max": 19.881268591059534,
+   "median_u_metals_o_f": 7.012373621874592,
+   "median_other": 2.7775231762873664,
+   "mann_whitney_p": 5.471808843730659e-05
+  },
+  "mace_omat0": {
+   "n_elements_above_1": 63,
+   "min": 1.8162778498661,
+   "median": 4.129259819297434,
+   "max": 28.12491358009847,
+   "median_u_metals_o_f": 9.275106228787795,
+   "median_other": 3.3785547219488503,
+   "mann_whitney_p": 8.794490658698997e-05
+  }
+ },
+ "per_element_force_mae_ratio_matpes_bulk_over_heldout_omat24": {
+  "ours": {
+   "n_elements_above_1": 14,
+   "min": 0.6537645048757702,
+   "median": 0.8857774963452864,
+   "max": 1.7968505073727692,
+   "median_u_metals_o_f": 1.0571671367228683,
+   "median_other": 0.8701453381604491,
+   "mann_whitney_p": 0.0011764460428677077
+  },
+  "authors_envtok": {
+   "n_elements_above_1": 13,
+   "min": 0.6463635743984731,
+   "median": 0.880828471527482,
+   "max": 1.7276058114801602,
+   "median_u_metals_o_f": 1.0355298247136289,
+   "median_other": 0.8608684824615612,
+   "mann_whitney_p": 0.002103260182032901
+  },
+  "mace_omat0": {
+   "n_elements_above_1": 16,
+   "min": 0.575772808586762,
+   "median": 0.844211761834758,
+   "max": 2.1481176373671635,
+   "median_u_metals_o_f": 1.2293957779767122,
+   "median_other": 0.8132418341050376,
+   "mann_whitney_p": 2.624912838224181e-05
+  }
+ },
+ "per_element_energy_mae_pearson_r_between_models": {
+  "ours vs authors_envtok": {
+   "matpes_bulk": 0.9999404221639513,
+   "heldout_omat24": 0.9958928922812925
+  },
+  "ours vs mace_omat0": {
+   "matpes_bulk": 0.9987441556960511,
+   "heldout_omat24": 0.9600238962142879
+  },
+  "authors_envtok vs mace_omat0": {
+   "matpes_bulk": 0.9985205407572298,
+   "heldout_omat24": 0.950962396610308
+  }
+ },
+ "caveats": [
+  "The energy error of an element is taken over every structure that contains it, so these tables cannot separate the oxides and fluorides, where U applies, from other compounds of the same metals.",
+  "U is not the only setting that differs: the two datasets use different pseudopotential releases (for Ba and Xe different potentials), cutoffs, k-point densities and smearing.",
+  "The two test sets hold different structures, so a ratio of errors mixes the level of theory with how hard the structures are. Weighting the force MAE of held-out OMat24 by the atoms of MatPES bulk takes the proportions of the elements out of that, and nothing else.",
+  "A high correlation of the per-element energy MAE between models is not by itself evidence of an offset: models also agree on which elements are hard on held-out OMat24, where there is none, and that correlation is given next to the one on MatPES bulk."
+ ]
+}

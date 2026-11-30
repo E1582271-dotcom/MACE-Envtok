@@ -10,6 +10,8 @@ elastic constants, phonons, molecular dynamics and nudged elastic bands.
   - Li-ion diffusion in solid electrolytes.
 
 MatPES, a plain energy/force/stress test, is described in [MATPES.md](MATPES.md).
+The results of every benchmark, with their intervals and paired comparisons, are in
+[RESULTS.md](RESULTS.md).
 
 ## Common setup
 
@@ -23,9 +25,16 @@ MatPES, a plain energy/force/stress test, is described in [MATPES.md](MATPES.md)
 - **Libraries.** Pinned to the authors' benchmark environment (the `bench`
   extra): matcalc 0.5.1, phonopy 4.1.0 with phonors 0.2.1, mlip-arena 0.2.0 and
   litraj 0.1.
-- **Comparison models.** Our trained model is compared with the authors'
-  published results for their EnvTok, DIRECT, four random-subset models and
-  MACE-OMAT-0.
+- **Comparison models.** They differ from benchmark to benchmark:
+  - MatCalc-Bench, MD stability and nebDFT2k (and held-out OMat24 and MatPES):
+    the authors' published results for their EnvTok, DIRECT and four
+    random-subset models and for MACE-OMAT-0;
+  - diatomics, equation of state and NVE drift: the authors' EnvTok model and
+    MACE-OMAT-0, run through our code;
+  - thermal conductivity and WBM relaxations: those two, and MACE-MPA-0 as a check
+    of the pipeline against its published values;
+  - Li diffusion: the authors' EnvTok, DIRECT and four random-subset models and
+    MACE-OMAT-0, run through our code.
 - **Validation.** Every pipeline was checked twice before our model was scored:
   1. the authors' published per-structure results, rescored with our code, must
      give the paper's numbers;
@@ -65,14 +74,16 @@ randomly perturbed structure.
 
 | Model | E_form MAE (meV/atom) | E_form median | K signed | G signed | C_V signed | Softening |
 |---|---|---|---|---|---|---|
-| **Ours** | 62.9 | 25.3 | **+1.41 %** | −4.88 % | +0.41 % | 3.63 % |
-| Authors, EnvTok | 62.7 | 28.0 | +1.47 % | −5.77 % | +0.52 % | 3.77 % |
-| Authors, DIRECT | 74.3 | 35.8 | +2.01 % | −8.03 % | +0.44 % | 3.91 % |
+| **Ours** | 62.9 | 25.3 | +1.41 % | −4.88 % | +0.41 % | 3.63 % |
+| Authors, EnvTok | 62.7 | 28.0 | +1.47 % | −5.77 % | +0.51 % | 3.77 % |
+| Authors, DIRECT | 74.3 | 35.8 | +2.01 % | −8.03 % | +0.44 % | 3.90 % |
 | Authors, random (4 seeds pooled) | 65.5 | 27.3 | +2.73 % | −5.62 % | +0.38 % | 3.32 % |
 | MACE-OMAT-0 | 56.0 | 18.8 | +3.17 % | +1.42 % | +0.13 % | 2.40 % |
 
 The paper notes that subset training biases G low. Our model has the smallest G
-bias among the subset models. The mean G error (+16 %) is larger than for the
+bias among the subset models, by 0.9 percentage points against the authors' EnvTok
+model: 1.5 standard deviations of the random subsets (p = 0.37), so the ordering
+is not resolved. The mean G error (+16 %) is larger than for the
 authors' EnvTok model (+3.6 %): a handful of structures with very large positive
 errors, beyond the 95th percentile, dominate the mean. Our 95th percentile
 (67.7 %) is lower than theirs (73.0 %). Full distributions are in
@@ -93,11 +104,11 @@ paper's numbers:
 | Model | Mean completion | Divergences |
 |---|---|---|
 | EnvTok | 92.1 % | 6 / 80 |
+| DIRECT | 92.9 % | 9 / 80 |
 | MACE-OMAT-0 | 75.4 % | 31 / 80 |
-| Random seeds | — | 85 / 320 |
+| Random subsets | — | 85 / 319 (one run of random 4 is missing from the published files) |
 
-Their published DIRECT runs give 9 divergences rather than the paper's 1; the
-authors note that the DIRECT values depend on the DIRECT model used.
+The paper's text gives 11 % for DIRECT, which is 9 of 80.
 
 **Speed.** The completion score depends on how fast a step is, because slow runs
 are truncated by the wall-clock budget. Against the authors' runs on the same
@@ -112,7 +123,10 @@ The per-step medians are in `results/stability/speed_vs_authors.json`.
 
 So every model is also scored with each run cut where the authors' EnvTok setup
 would have run out of time ("at their speed"). Scoring the authors' runs this way
-leaves them unchanged.
+leaves their divergence counts unchanged. Their mean completion moves by at most
+0.2 percentage points (random seed 3: 72.12 to 71.97 %), and one run of that
+model changes from finished to truncated
+(`results/stability/stability_summary.json`).
 
 **Results.**
 
@@ -122,12 +136,22 @@ leaves them unchanged.
 | Ours, as measured | 99.9 % | 79 | 0 | 0 | 1 |
 | Authors, EnvTok | 92.1 % | 54 | 6 | 1 | 19 |
 | Authors, DIRECT | 92.9 % | 51 | 9 | 2 | 18 |
-| Authors, random (4 seeds pooled) | 81.1 % | 159 / 320 | 85 / 320 | 8 / 320 | 67 / 320 |
+| Authors, random (4 seeds pooled) | 81.1 % | 159 / 319 | 85 / 319 | 8 / 319 | 67 / 319 |
 | MACE-OMAT-0 | 75.4 % | 26 | 31 | 9 | 14 |
 
 No run of our model diverged. This is one training run. The authors' four random
 seeds range from 14 to 33 divergences, so stability under this protocol varies a
-lot from run to run.
+lot from run to run. The exact intervals and tests are in
+[RESULTS.md](RESULTS.md#md-stability).
+
+- One run of random seed 4 is missing from the published files. Its counts are
+  over the 79 runs that exist, and the pooled counts over 319. In the mean
+  completion the missing run counts as zero, as in the published summary.
+- A run that was truncated or ended out of memory counts as not diverged, so the
+  diverged share of all runs is a lower bound. `results/paired/stability.json`
+  also has the share among the runs that reached a verdict.
+- MACE-OMAT-0's 31 diverged runs do not include its 9 out-of-memory runs, which
+  are classified first.
 
 ## LiTraj nebDFT2k (`envtok-mace nebdft2k`)
 
@@ -154,14 +178,21 @@ pipeline reproduces the barrier (0.48480 eV) and the optimiser step counts
 
 | Model | Without U: MAE | RMSE | median abs | With U: MAE |
 |---|---|---|---|---|
-| **Ours** | 0.138 | 0.440 | 0.053 | **0.259** |
+| **Ours** | 0.138 | 0.440 | 0.053 | 0.259 |
 | Authors, EnvTok | 0.124 | 0.372 | 0.050 | 0.269 |
 | Authors, DIRECT | 0.116 | 0.325 | 0.059 | 0.316 |
 | Authors, random (4 seeds) | 0.148 ± 0.037 | 0.795 | 0.051 | 0.264 |
 | MACE-OMAT-0 | 0.146 | 0.728 | 0.038 | 0.270 |
 
-Our model lies within the spread of the random seeds without U and is slightly
-ahead with U.
+Each model is scored here on the hops its own band converged on, as in the paper,
+so the sets differ from model to model and the table does not rank the models.
+On the 552 hops without U and the 936 with U that all eight models converged,
+the models are compared in
+[RESULTS.md](RESULTS.md#li-ion-migration-barriers-nebdft2k)
+(`results/paired/neb.csv`, `neb_pairs.csv`). Hops in one host structure are not
+independent: those hops lie in 243 and 546 hosts. The intervals there resample
+hosts, and the tests run on the mean of each host. The host of a hop is the part
+of its `edge_id` before the first underscore.
 
 ## Homonuclear diatomics (`envtok-mace diatomics`)
 
@@ -224,7 +255,7 @@ rather than with DFT.
 meV/atom/ps for every model, start temperature and precision, near the
 resolution of the fit, so the test cannot rank the models. Runs are reported at
 their measured temperature, because some structures heat far above their start
-in all three models. C27Rb27Ti81 goes from a nominal 300 K to 1,500–1,800 K, and
+in all three models. C27Rb27Ti81 goes from a nominal 300 K to 1,480–1,860 K, and
 it has the largest drift, about 0.02 meV/atom/ps. Relaxing first would not help:
 on the three structures checked, relaxation releases almost no energy.
 
@@ -327,42 +358,153 @@ On a 200-structure pilot, float32 and float64 gave the same mean.
   - LLZO, because it contains La, which is outside the model.
 - **MD:** a Nosé–Hoover chain with 2 fs steps, in float32. 10 ps of
   equilibration, then 100 ps whose positions are saved every 50 fs.
-- **Temperatures:** 600, 700, 800 and 900 K. Added after these first 60 runs:
-  500 and 550 K for Li7P3S11, and 500, 550 and 650 K for β-Li3PS4.
-- **D:** the slope of the Li mean squared displacement from 5 to 50 ps of lag,
-  averaged over time origins, after removing the drift of the framework's centre.
-  Its spread comes from four 25 ps blocks.
-- **Ea and σ:** a line through ln D against 1/T over every usable temperature
-  gives Ea and D at 300 K. Nernst–Einstein with an assumed Haven ratio of 1 then
-  gives σ at 300 K.
+- **Temperatures:** by default 600, 700, 800 and 900 K, plus 500 and 550 K for
+  Li7P3S11 and 500, 550 and 650 K for β-Li3PS4, whose AIMD references reach down
+  to them. That is 25 runs per model. `--temperatures` replaces the default for
+  these structures. The lower temperatures were first run by hand, after the
+  first 60 runs, and are now in the code.
+- **Replicas:** `--seed` draws the initial velocities (default 0), so replicas of
+  a run differ only in it. A replica gets its own label ending in `_s1`, `_s2`,
+  and so on, which the analysis pools with the model. Seeds 1 and 2 were run for
+  this work and the authors' EnvTok model in the five Materials Project cells at
+  every temperature, and for all eight models in the AIMD cells at 498 and
+  548 K.
+- **AIMD cells:** `--aimd-cells TABLE --write FILE` writes copies of the
+  structures at the cells of published AIMD runs
+  (`results/diffusion/literature_aimd_D.csv`). A cell is written for every
+  material and temperature with at least three AIMD runs in the table
+  (`--min-runs`, default 3), which for β-Li3PS4 gives 498, 548, 598 and 648 K. The
+  Materials Project cell is strained to the lattice parameters of those runs, the
+  atoms moving with the cell. The copy is named `<material>_aimdcell` and runs at
+  its own temperature only; for such structures `--temperatures` selects which of
+  them run. The cell must be orthorhombic, and a change of a lattice parameter by
+  more than 10 % is refused. For β-Li3PS4 these runs have 200 ps of production
+  (`--production-ps 200`).
+- **D:** the slope of the Li mean squared displacement for lags between 5 % and
+  50 % of the production run (5 to 50 ps of a 100 ps run), averaged over time
+  origins, after removing the drift of the framework's centre. The runner also
+  gives its spread over four blocks of the run. The record of a run keeps the
+  MSD at the end of the fit window and, since this version, its maximum over all
+  lags (`msd_max_A2`).
+- **Rescoring:** `envtok-mace diffusion --rescore --out RUN_DIR` scores finished
+  runs again from their saved trajectories and rewrites their records, which adds
+  `msd_max_A2` to records written before it existed. A record without a
+  trajectory is left as it is. A record whose trajectory does not give back its
+  diffusivity, its MSD and its two flags is also left as it is, and the command
+  then ends with an error that names it. A record that names another model than
+  its folder is an error as well.
 - **Flags, fixed before the runs:**
   - a run is flagged rather than fitted when the Li MSD is below 3 Å² or the
     framework's MSD is above 1.5 Å²;
   - it stops as diverged if two atoms come within 0.6 Å or the temperature
     passes twice the target.
 
+**Analysis (`envtok-mace transport`).** The runner writes one D per run with its
+block error, and an unweighted Arrhenius fit (`diffusion_runs.csv`,
+`diffusion_summary.json`). `envtok-mace transport` redoes the analysis from
+`diffusion_runs.csv`, with an error on every number:
+- **Error of a run:** the block error is too small, because it misses the
+  correlation between blocks of one trajectory. He, Zhu, Epstein and Mo (npj
+  Comput. Mater. 4, 18, 2018, Eqs. 8 and 9) relate the relative standard deviation
+  of D to the total mean squared displacement: RSD = 3.43 / √N_eff + 0.04, with
+  N_eff = max TMSD / a². TMSD is the number of Li ions times their MSD averaged
+  over time origins, its maximum is taken over the whole curve against lag, and a
+  is the distance between neighbouring sites of the mobile ion. Here a is 3 Å for
+  every material (`--hop-A`), and the MSD is taken after removing the drift of the
+  framework's centre.
+- **Which TMSD the tables use:** the maximum (`msd_max_A2`) where every usable run
+  of the table records it, and otherwise, for all runs alike, the value at the end
+  of the fit window, a lag of 50 % of the run. The column `total_msd_from` of
+  `transport_runs.csv` says which. In the stored tables it is the maximum: all
+  364 runs were scored again from their trajectories. The value at the end of
+  the fit window is smaller, so it would give larger errors.
+  `transport_checks.json` measures by how much, combination by combination with
+  the seeds pooled (the error from the maximum is 0.81 times the other, in the
+  median), and gives the summed χ² of all fits. That is 88.8 on 133 degrees of
+  freedom, so overall the errors still over-describe the scatter somewhat.
+  Li6PS5Cl is the exception: its fits alone sum to 22.0 on 16 (first table of
+  [RESULTS.md](RESULTS.md#li-ion-transport)).
+- **Replicas:** the replicas of one model, structure and temperature give one D,
+  their geometric mean. Its error is the larger of the estimate above for their
+  summed TMSD and, from three replicas on, the standard error of their scatter.
+  Two usable runs of one combination with the same seed are one run twice and are
+  refused.
+- **Fit:** ln D against 1/kT, weighted by those errors, over every usable
+  temperature; at least three are needed. The errors are taken as real: the
+  covariance is not rescaled, and the reduced χ² is reported. The covariance
+  gives the error of Ea and of D at 300 K. Nernst–Einstein with an assumed Haven
+  ratio of 1 then gives σ at 300 K with a one-sigma range. An unweighted fit of
+  the same pooled diffusivities is kept next to it (`Ea_unweighted_eV`); the
+  runner's fit of each single seed is in `diffusion_summary.json`.
+- **Comparison with AIMD:** a fit is compared with an AIMD activation energy only
+  over the temperatures inside the window of that AIMD study
+  (`results/diffusion/literature_aimd.csv`). Where the study lists its
+  diffusivities (`literature_aimd_D.csv`), these are compared directly at the same
+  temperature. In the cell of the AIMD run the model's D is the one simulated
+  there. In the Materials Project cell it is the model's weighted fit over the
+  AIMD temperature range, read at that temperature. The AIMD runs at one
+  temperature are pooled by their geometric mean, with the larger of their
+  scatter and their stated errors.
+- **Tables:** `transport_runs.csv`, `transport_fits.csv`, `transport_windows.csv`,
+  `transport_vs_aimd_D.csv`, `transport_aimd_fits.csv` and
+  `transport_checks.json`, in `results/diffusion/`. With `--rescored RUN_DIR` the
+  measurement in `transport_checks.json` is made on the rescored records of that
+  run directory. `envtok-mace transport-tables --write` then writes the tables of
+  [RESULTS.md](RESULTS.md#li-ion-transport) from these files.
+
 **Validation.** No published MLIP diffusion results for these models exist to
 reproduce. The MSD analysis gives back the known D of random walks
-(`tests/test_diffusion.py`), and the thermostat holds every run within 0.3 % of
-its temperature. The comparison is with AIMD in the same structure, where it
-exists (`results/diffusion/literature_aimd.csv`).
+(`tests/test_diffusion.py`), and the thermostat holds the mean temperature of
+every run within 0.4 % of its target (`T_mean_K` of `diffusion_runs.csv`). The
+weighted fit recovers a known line with its analytic errors, and its error at
+300 K matches a Monte Carlo estimate (`tests/test_transport.py`). The AIMD diffusivities of β-Li3PS4, fitted by the
+same code, give 0.474 ± 0.016 eV, where their paper reports 0.49 ± 0.02 eV
+(`transport_aimd_fits.csv`).
 
-**Results.** All 75 runs finished without divergence. The tables are in
-`results/diffusion/`, and the README gives Ea against AIMD.
+**Results.** `diffusion_runs.csv` holds 364 runs: 29 per model with seed 0 (25
+in the Materials Project cells and 4 in the AIMD cells), and the replicas named
+above. None diverged, and in every one Li moved enough to be fitted. Six runs
+are flagged for a moving framework, which leaves three combinations of model,
+structure and temperature out of the fits. The tables are in
+`results/diffusion/`, and [RESULTS.md](RESULTS.md#li-ion-transport) gives every
+comparison.
 
 **Caveats.**
-- **Li7P3S11, this work:** at 800 and 900 K its PS4 and P2S7 units rotate, while
-  every P keeps its four S. The framework criterion counts this as flow (non-Li
-  MSD 1.56 and 2.43 Å²), which leaves 500–700 K for the fit. Fitting all six
-  temperatures anyway, as a sensitivity check only, gives the same 0.166 eV.
-- **β-Li3PS4:** the AIMD reference covers 500–650 K. Over that window the models
-  give 0.257, 0.220 and 0.391 eV, against 0.49 ± 0.02 eV. With only four
-  temperatures, dropping the 500 K point moves these fits by up to 0.05 eV.
+- **Flagged runs:** the framework criterion flags six runs, all for a non-Li MSD
+  above 1.5 Å² (`framework_msd_end_A2` of `diffusion_runs.csv`):
+  - this work in Li7P3S11, at 800 K in the first seed (1.56 Å²) and at 900 K in
+    all three seeds (2.43, 2.26 and 2.50 Å²), so its fit covers 500–800 K, with
+    two seeds at 800 K;
+  - DIRECT in Li7P3S11 at 900 K (1.64 Å²), so its fit covers 500–800 K;
+  - random 4 in β-Li3PS4 at 900 K (1.59 Å²), so its fit covers 500–800 K.
+
+  What moves in these runs is not analysed in any result file, for any of the
+  three models, and no fit that keeps a flagged run is reported.
+- **β-Li3PS4:** the AIMD reference covers 500–650 K. With only four temperatures
+  in that window, the weighted fits there have errors of 0.027 to 0.054 eV
+  (`transport_windows.csv`). Its AIMD runs are in the NPT cell of each
+  temperature, 7 to 8 % larger in volume than the Materials Project cell, so
+  only the runs in those cells are a like-for-like comparison; the fits in the
+  Materials Project cell against that reference are context. In those cells the
+  models ran in a supercell of 384 atoms at the lattice parameters of the AIMD
+  runs, not in the supercell of the AIMD study, and no model was run at its own
+  equilibrium volume: the static pressure of the starting structures
+  (`pressure_GPa` of `transport_runs.csv`) is 0.4 to 1.4 GPa in the Materials
+  Project cell and −1.8 to −3.5 GPa in the AIMD cells, depending on the model.
+- **Li6PS5Cl:** the AIMD reference used a 52-atom cell with the lowest-energy Li
+  ordering and no S/Cl site disorder, while the cell here is the 351-atom F-43m
+  Materials Project cell, so they are not comparable.
 - **Li3InCl6:** the AIMD references used a C2/m cell, while the Materials Project
   cell is C2, so they are not comparable.
-- **Single runs:** each temperature is one 100 ps run. The room-temperature
-  conductivity is an extrapolation from the lowest fitted temperature, 500 or
-  600 K, down to 300 K.
+- **Single runs:** each temperature is one run, except for the replicas named
+  above (`n_replicas` of `transport_runs.csv`). Where a model has three seeds
+  everywhere, its three single-seed activation energies span 0.002 to 0.12 eV,
+  depending on the electrolyte (`diffusion_summary.json`), so a
+  difference between two models with one run per temperature is one run against
+  one run. In the Materials Project cells the errors of the two models with
+  three seeds are smaller than those of the other six for that reason
+  (`Ea_err_eV` of `transport_fits.csv`). The room-temperature conductivity is an
+  extrapolation from the lowest fitted temperature, 500 or 600 K, down to 300 K.
 
 ## Problems found on the way
 

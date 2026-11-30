@@ -27,6 +27,22 @@ def test_same_parameter_count(pair):
     assert sum(p.numel() for p in ref.parameters()) == sum(p.numel() for p in cueq.parameters())
 
 
+def test_an_unknown_backend_is_refused():
+    """Every name but "e3nn" used to select cuEquivariance, a misspelt one included."""
+    from envtok_mace.model import backends
+
+    with pytest.raises(ValueError, match="unknown backend 'E3NN'"):
+        MACE(MACEConfig(num_channels=8, radial_mlp=(8, 8), backend="E3NN"))
+    for build in (
+        lambda: backends.linear("4x0e", "4x0e", "cuda"),
+        lambda: backends.fully_connected_tp("4x0e", "2x0e", "4x0e", "cuda"),
+        lambda: backends.symmetric_contraction("4x0e+4x1o", "4x0e", 2, 3, "cuda"),
+        lambda: backends.MessageTP("4x0e", "1x0e+1x1o", "4x0e+4x1o", [], "4x0e+4x1o", "cuda"),
+    ):
+        with pytest.raises(ValueError, match="unknown backend 'cuda'.*'e3nn', 'cueq'"):
+            build()
+
+
 def test_cueq_matches_e3nn(pair, val40):
     ref, cueq = pair
     batch = collate(val40, np.arange(10)).to(dtype=torch.float64)

@@ -1,5 +1,7 @@
-"""A model written as a mace-torch file gives the same results through mace-torch's own tools."""
+"""A model written as a mace-torch file gives the same results through mace-torch's own tools,
+and the bridge refuses what it cannot carry over."""
 
+import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -114,3 +116,126 @@ def test_released_weights_agree_in_float32(val40):
     diff = _compare(model, ref, batch, torch.float32)
     assert diff["forces"] < 2e-4 and diff["stress"] < 1e-6, diff
     assert diff["energy"] / batch.natoms.min().item() < 1e-5, diff
+
+
+# ----------------------------------------------------- what the bridge refuses
+SMALL = MACEConfig(num_channels=4, radial_mlp=(4,), z_table=(1, 8, 14), e0s={1: -1.0, 8: -2.0, 14: -3.0})
+
+
+def _cueq_config(modules):
+    pytest.importorskip("cuequivariance_torch")
+    return modules.wrapper_ops.CuEquivarianceConfig(
+        enabled=True, layout="mul_ir", group="O3_e3nn", optimize_all=True
+    )
+
+
+def _reduced_cg(modules):
+    pytest.importorskip("cuequivariance_torch")  # without it mace-torch builds the full basis
+    return True
+
+
+# (the part of the error that names the setting, the ScaleShiftMACE arguments that select it)
+UNSUPPORTED = [
+    ("apply_cutoff=False", lambda m: {"apply_cutoff": False}),
+    (
+        "2 heads",
+        lambda m: {
+            "heads": ["a", "b"],
+            "atomic_energies": np.zeros((2, 3)),
+            "atomic_inter_scale": [1.0, 1.0],
+            "atomic_inter_shift": [0.0, 0.0],
+        },
+    ),
+    (
+        "interaction blocks RealAgnosticInteractionBlock",
+        lambda m: {"interaction_cls_first": m.interaction_classes["RealAgnosticInteractionBlock"]},
+    ),
+    (
+        "RealAgnosticDensityInteractionBlock, RealAgnosticResidualInteractionBlock",
+        lambda m: {"interaction_cls": m.interaction_classes["RealAgnosticResidualInteractionBlock"]},
+    ),
+    ("use_reduced_cg=True", lambda m: {"use_reduced_cg": _reduced_cg(m)}),
+    ("a gate other than silu", lambda m: {"gate": torch.tanh}),
+    ("a gate other than silu", lambda m: {"gate": None}),
+    ("readout NonLinearBiasReadoutBlock", lambda m: {"readout_cls": m.blocks.NonLinearBiasReadoutBlock}),
+    (
+        "embedding_specs",
+        lambda m: {
+            "embedding_specs": {
+                "charge": {"type": "continuous", "per": "graph", "in_dim": 1, "emb_dim": 4, "use_bias": True}
+            }
+        },
+    ),
+    ("radial basis GaussianBasis", lambda m: {"radial_type": "gaussian"}),
+    ("distance transform SoftTransform", lambda m: {"distance_transform": "Soft"}),
+    ("use_last_readout_only=True", lambda m: {"use_last_readout_only": True}),
+    ("cuEquivariance modules (cueq_config)", lambda m: {"cueq_config": _cueq_config(m)}),
+]
+
+
+@pytest.mark.parametrize(
+    ("named", "arguments"), UNSUPPORTED, ids=[f"{i}-{n[:24]}" for i, (n, _) in enumerate(UNSUPPORTED)]
+)
+def test_a_mace_torch_setting_we_do_not_have_is_refused_by_name(named, arguments):
+    """With the cutoff, the gate, the biased readout and the extra embeddings the weights
+    fit our model all the same, and it used to load and give other energies."""
+    from mace import modules
+
+    torch.set_default_dtype(torch.float64)
+    ref = mace_compat.build_reference_mace(SMALL, **arguments(modules))
+    with pytest.raises(ValueError, match="not implemented here: .*" + re.escape(named)):
+        mace_compat.config_from_mace(ref)
+    with pytest.raises(ValueError, match="not implemented here"):
+        mace_compat.from_mace(ref)
+
+
+def test_settings_we_do_have_are_not_refused():
+    torch.set_default_dtype(torch.float64)
+    variants = (
+        {},
+        {"distance_transform": "None", "pair_repulsion": False},
+        {"correlation": 2, "num_interactions": 3},
+    )
+    for arguments in variants:
+        ref = mace_compat.build_reference_mace(SMALL, **arguments)
+        assert mace_compat.unsupported_settings(ref) == []
+        ours = mace_compat.from_mace(ref)
+        assert sum(p.numel() for p in ours.parameters()) == sum(p.numel() for p in ref.parameters())
+    # a model built where cuEquivariance is not installed carries the flag and the full basis
+    ref.use_reduced_cg = True
+    assert mace_compat.unsupported_settings(ref) == []
+
+
+def test_a_learned_part_without_a_counterpart_is_refused():
+    """The net under the named settings: nothing learned in the reference may be left out."""
+    torch.set_default_dtype(torch.float64)
+    ref = mace_compat.build_reference_mace(SMALL)
+    ref.extra = torch.nn.Linear(2, 2)
+    with pytest.raises(KeyError, match="without a counterpart here.*extra.bias"):
+        mace_compat.from_mace(ref)
+
+
+@pytest.mark.parametrize("z", [57, 84, 118])
+def test_an_element_outside_the_reference_table_raises_cleanly(z):
+    """As in MACE.species_index: Z >= 84 used to index past the end of the lookup table,
+    which on a GPU is a device assertion that ends the use of CUDA in the process."""
+    torch.set_default_dtype(torch.float64)
+    ref = mace_compat.build_reference_mace(MACEConfig(num_channels=4, radial_mlp=(4,)))
+    batch = SimpleNamespace(positions=torch.zeros(2, 3), numbers=torch.tensor([14, z]))
+    with pytest.raises(ValueError, match="outside the model's element table"):
+        mace_compat.mace_input_dict(batch, ref)
+
+
+def test_the_reference_evaluation_puts_the_default_dtype_back(val40, weights, tmp_path):
+    from envtok_mace.eval.reference import predict_with_mace
+
+    dst = tmp_path / "exported.model"
+    export_mace(weights, dst)
+    idx = np.arange(3)
+    model = load_model(weights, torch.device("cpu"), torch.float64, "e3nn")
+    out = model(collate(val40, idx).to(dtype=torch.float64), compute_force=True, compute_stress=True)
+    torch.set_default_dtype(torch.float32)
+    pred = predict_with_mace(str(dst), val40, idx, dtype=torch.float64)
+    assert torch.get_default_dtype() == torch.float32
+    assert np.abs(pred["energy"] - out["energy"].detach().numpy()).max() < 1e-11
+    assert np.abs(pred["forces"] - out["forces"].detach().numpy()).max() < 1e-12

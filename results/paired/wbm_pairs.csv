@@ -1,0 +1,4 @@
+first,second,mean_first,mean_second,n,difference,ci_low,ci_high,first_better,ties,wilcoxon_p,unmatched_first_only,unmatched_second_only,matched_both_n,matched_both_difference,matched_both_ci_low,matched_both_ci_high,matched_both_first_better,matched_both_ties,matched_both_wilcoxon_p
+ours,authors_envtok,0.089464,0.0920459,10000,-0.00258192,-0.00510862,-0.000105856,4847,692,8.64244e-08,89,107,9166,-0.000552661,-0.000964874,-0.000138159,4740,54,2.06085e-07
+ours,mace_omat0,0.089464,0.0810072,10000,0.00845683,0.00569748,0.0112257,3621,636,3.38954e-170,153,88,9185,0.00290379,0.00242934,0.00339402,3533,62,3.58499e-169
+ours,mace_mpa0,0.089464,0.0850281,10000,0.00443587,0.00136599,0.00758819,4417,625,4.47811e-13,160,121,9152,0.00124193,0.000694203,0.00180764,4296,58,6.69599e-12

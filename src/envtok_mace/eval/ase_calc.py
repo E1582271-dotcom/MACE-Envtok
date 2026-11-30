@@ -4,7 +4,9 @@ phonons and MD driven by ASE-based tools (matcalc, phonopy, MLIP-Arena).
 The neighbour list is rebuilt on every call with the same radius graph the
 training data used, so a structure gives the same edges here as in training.
 Stress follows ASE: Voigt order (xx, yy, zz, yz, xz, xy), eV/A^3, and the sign
-of (1/V) dE/de, positive under tension.
+of (1/V) dE/de, positive under tension. It is given for cells that are periodic
+in all three directions; for a slab, a wire or a molecule, asking for it raises
+ASE's PropertyNotImplementedError.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import torch
-from ase.calculators.calculator import Calculator, all_changes
+from ase.calculators.calculator import Calculator, PropertyNotImplementedError, all_changes
 
 from ..data.neighbors import radius_graph
 
@@ -36,7 +38,12 @@ class EnvTokCalculator(Calculator):
     ):
         """``model``: a MACE instance, or a path accepted by ``eval.run_eval.load_model``
         (our checkpoints or a released mace-torch .model). ``stress=False`` skips the
-        stress, which MD at a fixed cell does not need."""
+        stress, which MD at a fixed cell does not need.
+
+        A path is loaded with ``load_model``, which leaves torch's default dtype set to
+        ``dtype``. ``envtok_mace.load_calculator`` builds the same calculator and puts the
+        default back. A call does not depend on the default: the tensors it creates have
+        the model's dtype (``tests/test_api.py`` runs it under both defaults, on a CPU)."""
         super().__init__(**kwargs)
         self.stress = stress
         self.device = torch.device(device)
@@ -76,7 +83,8 @@ class EnvTokCalculator(Calculator):
         super().calculate(atoms, properties, system_changes)
         # Stress costs one extra gradient, so it is always returned for a periodic
         # cell: ASE optimisers with a cell filter ask for it right after the forces.
-        want_stress = self.stress and bool(self.atoms.pbc.all()) and self.atoms.cell.rank == 3
+        periodic = bool(self.atoms.pbc.all()) and self.atoms.cell.rank == 3
+        want_stress = self.stress and periodic
         with self._on_device():
             out = self.model(
                 self._batch(self.atoms), compute_force=True, compute_stress=want_stress, training=False
@@ -91,3 +99,12 @@ class EnvTokCalculator(Calculator):
         if want_stress:
             s = out["stress"].detach()[0]
             self.results["stress"] = s[_VOIGT_ROWS, _VOIGT_COLS].cpu().numpy().astype(np.float64)
+        elif "stress" in properties:
+            # The error ASE raises for a property a calculator cannot give, here with the
+            # reason. Energy and forces of this structure stay in the results.
+            raise PropertyNotImplementedError(
+                "this calculator has stress=False"
+                if periodic
+                else "no stress for a cell that is not periodic in all three directions "
+                f"(pbc {self.atoms.pbc.tolist()}, cell rank {self.atoms.cell.rank})"
+            )

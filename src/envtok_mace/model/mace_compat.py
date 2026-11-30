@@ -11,10 +11,80 @@ from __future__ import annotations
 import numpy as np
 import torch
 
+from .cg import u_matrix
 from .mace import MACE, MACEConfig
+
+# The interaction blocks of model/blocks.py under their mace-torch names: density-normalised,
+# plain in the first layer and residual in the others.
+_FIRST_INTERACTION = "RealAgnosticDensityInteractionBlock"
+_INTERACTION = "RealAgnosticDensityResidualInteractionBlock"
+
+
+def _is_silu(act) -> bool:
+    """Whether a readout activation, which e3nn wraps to normalise it, is silu."""
+    gate = getattr(act, "f", None)
+    x = torch.linspace(-3.0, 3.0, 7)
+    return gate is not None and torch.allclose(gate(x), torch.nn.functional.silu(x))
+
+
+def _reduced_cg(ref) -> bool:
+    """Whether the symmetric contraction is built on cuEquivariance's reduced coupling basis.
+
+    The model's ``use_reduced_cg`` alone does not say so: mace-torch ignores it when
+    cuEquivariance is not installed, and then builds the basis of ``cg.u_matrix``."""
+    if not getattr(ref, "use_reduced_cg", False):
+        return False
+    product = ref.products[0].symmetric_contractions
+    return any(
+        getattr(c, f"U_matrix_{c.correlation}").shape[-1]
+        != u_matrix(c.coupling_irreps, mul_ir.ir, c.correlation).shape[-1]
+        for c, mul_ir in zip(product.contractions, product.irreps_out)
+    )
+
+
+def unsupported_settings(ref) -> list[str]:
+    """Settings of a mace-torch model that this implementation does not have.
+
+    Some of them change no parameter shape: the cutoff applied after the radial MLP,
+    another gate, a readout with biases, embeddings of extra inputs. Their weights would
+    load, and the energies would be wrong. Attributes are read with a default because a
+    file written by an older mace-torch lacks the newer ones.
+    """
+    found = []
+    radial = ref.radial_embedding
+    if not getattr(radial, "apply_cutoff", True):
+        found.append("apply_cutoff=False")
+    if type(radial.bessel_fn).__name__ != "BesselBasis":
+        found.append(f"radial basis {type(radial.bessel_fn).__name__}")
+    transform = getattr(radial, "distance_transform", None)
+    if transform is not None and type(transform).__name__ != "AgnesiTransform":
+        found.append(f"distance transform {type(transform).__name__}")
+    heads = getattr(ref, "heads", None) or []
+    if len(heads) > 1:
+        found.append(f"{len(heads)} heads")
+    blocks = [type(block).__name__ for block in ref.interactions]
+    if blocks[0] != _FIRST_INTERACTION or any(name != _INTERACTION for name in blocks[1:]):
+        found.append("interaction blocks " + ", ".join(dict.fromkeys(blocks)))
+    if hasattr(ref, "joint_embedding"):
+        found.append("embedding_specs")
+    if getattr(ref, "use_last_readout_only", False):
+        found.append("use_last_readout_only=True")
+    readout = ref.readouts[-1]
+    if type(readout).__name__ != "NonLinearReadoutBlock":
+        found.append(f"readout {type(readout).__name__}")
+    elif not _is_silu(readout.non_linearity.acts[0]):
+        found.append("a gate other than silu")
+    if getattr(getattr(ref.interactions[0], "cueq_config", None), "enabled", False):
+        found.append("cuEquivariance modules (cueq_config)")
+    elif _reduced_cg(ref):
+        found.append("use_reduced_cg=True")
+    return found
 
 
 def config_from_mace(ref) -> MACEConfig:
+    unsupported = unsupported_settings(ref)
+    if unsupported:
+        raise ValueError(f"mace-torch model with settings not implemented here: {'; '.join(unsupported)}")
     radial = ref.radial_embedding
     sc = ref.products[0].symmetric_contractions.contractions[0]
     readout = ref.readouts[-1]
@@ -108,6 +178,11 @@ def load_mace_weights(model: MACE, ref, copy_constants: bool = True) -> MACE:
     unmapped = set(ours) - set(mapping)
     if unmapped:
         raise KeyError(f"parameters without a mace-torch counterpart: {sorted(unmapped)}")
+    # and the other way round: a learned part of the reference that nothing here takes
+    # would be dropped, and the model would load with other energies
+    unused = set(ref_params) - set(mapping.values())
+    if unused:
+        raise KeyError(f"mace-torch parameters without a counterpart here: {sorted(unused)}")
     with torch.no_grad():
         for name, ref_name in mapping.items():
             src = ref_params[ref_name]
@@ -138,15 +213,18 @@ def from_mace(ref) -> MACE:
     return model.to(next(ref.parameters()).dtype)
 
 
-def build_reference_mace(cfg: MACEConfig, avg_num_neighbors: float = 40.0):
-    """A randomly initialised mace-torch ScaleShiftMACE with the given architecture."""
+def build_reference_mace(cfg: MACEConfig, avg_num_neighbors: float = 40.0, **overrides):
+    """A randomly initialised mace-torch ScaleShiftMACE with the given architecture.
+
+    ``overrides`` replace arguments of ``ScaleShiftMACE``; the tests use them to build
+    models with settings that ``config_from_mace`` must refuse."""
     from e3nn import o3
     from mace import modules
 
     hidden = " + ".join(
         f"{cfg.num_channels}x{ell}{'e' if ell % 2 == 0 else 'o'}" for ell in range(cfg.max_L + 1)
     )
-    return modules.ScaleShiftMACE(
+    arguments = dict(
         r_max=cfg.r_max,
         num_bessel=cfg.num_bessel,
         num_polynomial_cutoff=cfg.cutoff_p,
@@ -169,6 +247,7 @@ def build_reference_mace(cfg: MACEConfig, avg_num_neighbors: float = 40.0):
         atomic_inter_scale=cfg.scale,
         atomic_inter_shift=cfg.shift,
     )
+    return modules.ScaleShiftMACE(**{**arguments, **overrides})
 
 
 def to_mace(model: MACE):
@@ -206,9 +285,14 @@ def mace_input_dict(batch, ref) -> dict[str, torch.Tensor]:
     """Our Batch -> the dict mace-torch's forward expects (on the batch's device)."""
     device = batch.positions.device
     z_table = ref.atomic_numbers.to(device)
-    lookup = torch.full((int(z_table.max()) + 1,), -1, dtype=torch.long, device=device)
+    # One entry per element (Z <= 118), as in MACE.species_index: a table only as long as
+    # the model's largest Z lets a heavier element index past its end, which on a GPU is a
+    # device-side assertion that leaves the process unable to use CUDA.
+    lookup = torch.full((119,), -1, dtype=torch.long, device=device)
     lookup[z_table] = torch.arange(len(z_table), device=device)
     species = lookup[batch.numbers]
+    if (species < 0).any():
+        raise ValueError("structure contains an element outside the model's element table")
     dtype = next(ref.parameters()).dtype
     sender = batch.edge_index[0]
     cell = batch.cell.to(dtype)

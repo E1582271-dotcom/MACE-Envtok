@@ -1,0 +1,16 @@
+id,source,doi,T_K,a_A,b_A,c_A,trajectory_ps,D_cm2_s,D_rel_err,note
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,498,13.079,8.3600,6.3300,1010,6.70e-07,0.28,Table S3 of the Supplemental Material: tracer diffusivity of the unstrained cell; NVT at the NPT-converged lattice of this temperature (1x2x2 supercell lengths divided by 1 2 2)
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,498,13.079,8.3600,6.3300,1000,9.53e-07,0.19,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,498,13.079,8.3600,6.3300,1260,8.38e-07,0.18,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,523,13.092,8.3705,6.3255,630,1.62e-06,0.14,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,548,13.086,8.3845,6.3300,600,3.42e-06,0.11,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,548,13.086,8.3845,6.3300,780,2.58e-06,0.09,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,548,13.086,8.3845,6.3300,626,2.63e-06,0.05,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,573,13.105,8.3935,6.3205,420,4.00e-06,0.18,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,598,13.112,8.4055,6.3255,420,6.24e-06,0.06,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,598,13.112,8.4055,6.3255,618,5.62e-06,0.10,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,598,13.112,8.4055,6.3255,1192,6.24e-06,0.04,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,598,13.112,8.4055,6.3255,516,6.97e-06,0.15,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,648,13.130,8.4225,6.3270,1060,1.21e-05,0.05,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,648,13.130,8.4225,6.3270,625,1.28e-05,0.05,as above
+beta-Li3PS4,Žguns and Yildiz 2022,10.1103/PRXEnergy.1.023003,648,13.130,8.4225,6.3270,600,1.17e-05,0.03,as above

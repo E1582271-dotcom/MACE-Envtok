@@ -22,6 +22,15 @@ from torch import nn
 BACKENDS = ("e3nn", "cueq")
 
 
+def check_backend(backend: str) -> str:
+    """``backend`` if it names one of the two implementations. The factories below test
+    for "e3nn" and otherwise build cuEquivariance modules, so a misspelt name would pick
+    cuEquivariance without a word."""
+    if backend not in BACKENDS:
+        raise ValueError(f"unknown backend {backend!r}: expected one of {BACKENDS}")
+    return backend
+
+
 def _cue():
     try:
         import cuequivariance as cue
@@ -86,7 +95,7 @@ def _irreps(irreps):
 # them, especially in the double backward pass of force training. Only the message
 # tensor product and the symmetric contraction run as fused CUDA kernels.
 def linear(irreps_in, irreps_out, backend: str, use_fallback: bool | None = None) -> nn.Module:
-    if backend == "e3nn":
+    if check_backend(backend) == "e3nn":
         return o3.Linear(irreps_in, irreps_out)
     cue, cuet = _cue()
     return cuet.Linear(_irreps(irreps_in), _irreps(irreps_out), layout=cue.mul_ir, use_fallback=True)
@@ -95,7 +104,7 @@ def linear(irreps_in, irreps_out, backend: str, use_fallback: bool | None = None
 def fully_connected_tp(
     irreps1, irreps2, irreps_out, backend: str, use_fallback: bool | None = None
 ) -> nn.Module:
-    if backend == "e3nn":
+    if check_backend(backend) == "e3nn":
         return o3.FullyConnectedTensorProduct(irreps1, irreps2, irreps_out)
     cue, cuet = _cue()
     return cuet.FullyConnectedTensorProduct(
@@ -117,7 +126,7 @@ class MessageTP(nn.Module):
         use_fallback: bool | None = None,
     ):
         super().__init__()
-        self.backend = backend
+        self.backend = check_backend(backend)
         if backend == "e3nn":
             self.tp = o3.TensorProduct(
                 irreps_node,
@@ -190,7 +199,7 @@ class CueqSymmetricContraction(nn.Module):
 def symmetric_contraction(
     irreps_in, irreps_out, correlation: int, num_elements: int, backend: str, use_fallback: bool | None = None
 ) -> nn.Module:
-    if backend == "e3nn":
+    if check_backend(backend) == "e3nn":
         from .blocks import SymmetricContraction
 
         return SymmetricContraction(irreps_in, irreps_out, correlation, num_elements)

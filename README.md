@@ -6,584 +6,426 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Paper: arXiv 2610.14392](https://img.shields.io/badge/paper-arXiv%3A2610.14392-b31b1b)](https://arxiv.org/abs/2610.14392)
 
-This repository is a from-scratch PyTorch implementation of the MACE equivariant
-interatomic potential. It is trained with multi-node distributed data parallel
-(DDP) on the EnvTok subset of OMat24, which is 795,721 structures and about 6.6M
-atoms, less than 1 % of the dataset. It reproduces the EnvTok model of Moerman
-et al., *Atoms that Matter* ([arXiv:2610.14392](https://arxiv.org/abs/2610.14392)),
-and evaluates it on every benchmark of the paper.
+**If only 1 % of a large materials dataset is kept, which 1 %, and what would it
+cost to relabel it at a higher level of theory?**
+
+Moerman et al., *Atoms that Matter* ([arXiv:2610.14392](https://arxiv.org/abs/2610.14392)),
+train MACE on under 1 % of OMat24 and come close to the model trained on all of
+it. They compare three ways of choosing that 1 %: their EnvTok descriptors,
+DIRECT sampling, and random draws.
+
+This repository is an independent re-training of their EnvTok model and a closer
+look at that comparison. MACE is written from scratch in PyTorch, trained once on
+the published EnvTok subset (795,721 structures, 6.57M atoms), and scored on every
+benchmark of the paper next to the authors' released models. The second training,
+the structures behind the six published id lists and the authors' per-structure
+benchmark outputs then show what the comparison between the three selections can
+and cannot decide.
 
 <p align="center">
   <img src="results/figures/overview.svg" width="100%"
-       alt="Six panels comparing this work with the authors' EnvTok, DIRECT and random-subset models and with MACE-OMAT-0 on OMat24 validation, MatPES bulk and non-bulk, MatCalc shear modulus, MD stability and Li-ion migration barriers">
+       alt="Six panels comparing this work with the authors' EnvTok, DIRECT and random-subset models and with MACE-OMAT-0 on OMat24 validation, MatPES bulk and non-bulk, MatCalc shear modulus, MD stability and Li-ion migration barriers, with the spread of the random subsets as a grey band">
 </p>
 
-*This work against the authors' released subset models on six benchmarks.
-MACE-OMAT-0, trained on all of OMat24, is the dashed reference. The grey dots
-are the authors' four random-subset seeds. The tags give the test data's
-distance from the training data: in distribution (ID), dataset shift, or out of
-distribution (OOD).*
+*This work and the authors' released subset models on six benchmarks. MACE-OMAT-0,
+trained on all of OMat24, is the dashed reference. The small grey dots are the
+authors' four random subsets, and the grey band is where another random draw
+would fall with 95 % probability (their mean ± 3.56 standard deviations, from
+Student's t distribution for four draws): a model inside it is not distinguishable
+from another random draw. Panel (d) shows the median absolute shear-modulus
+error; the table below gives the signed median. The lines in (e) and (f) are
+95 % intervals. The tags give the distance of
+the test data from the training data: in distribution (ID), dataset shift, or out
+of distribution (OOD).*
 
-- **The model is written from scratch**, using e3nn and cuEquivariance only for
-  equivariant primitives. With the same weights it matches the reference
-  mace-torch to 1e-13 in float64 ([docs/PARITY.md](docs/PARITY.md)).
-- **It was trained on 8 A100 GPUs spread over 7 nodes**: 22 h, 176 GPU-hours,
-  early stop at epoch 696.
-  - Losses are normalised across all ranks, so 8 GPUs give the same updates as
-    one GPU with 8-step gradient accumulation (1.5e-8 relative).
-  - A run can resume on a different number of GPUs.
-- **Accuracy on held-out OMat24 data is at or slightly above the authors' own
-  EnvTok model**: force MAE 109.4 against 112.1 meV/Å.
-- **Out of distribution, its MD runs never diverge**: 0 of 80, against 6 for the
-  authors' EnvTok model and 31 for MACE-OMAT-0. On MatPES it has three times
-  fewer atoms with force errors above 10 eV/Å than the authors' EnvTok model
-  (1,481 against 4,693).
-- **Every benchmark pipeline was validated first against the authors'
-  published results.** Rerunning their models reproduces their per-structure
-  values: MatCalc to 2e-10 relative, MatPES per-atom force errors to a median
-  of 1.5e-6 eV/Å.
-- **Beyond the paper, the model gets the standard checks of a universal
-  potential**:
-  - accuracy against DFT per structure, element and sub-dataset;
-  - diatomic curves, equations of state and NVE drift;
-  - phonons and thermal conductivity;
-  - relaxations of WBM structures;
-  - Li-ion diffusion in five solid electrolytes.
+## Findings
 
-  Where a published reference model exists, the pipeline reproduces its results
-  first. For example, MACE-MPA-0 gives its published κ_SRME, 0.4131 against
-  0.4123.
+1. **The 1 % result reproduces.** Trained by other code on another machine, the
+   EnvTok subset gives a force MAE of 109.4 meV/Å on 591,981 held-out OMat24
+   frames, against 112.1 for the authors' own model and 84.5 for MACE-OMAT-0. The
+   two EnvTok models differ by the gaps in the table below: distinguishable at
+   the 5 % level on 2 of 16 summary metrics, and on held-out OMat24 by less than
+   EnvTok's gain over random. Each benchmark pipeline was first checked by rerunning or
+   rescoring the authors' models against their published per-structure outputs.
+2. **The subsets are matched in atoms, not in structures.** At about 6.5M atoms each,
+   EnvTok holds 795,721 structures, DIRECT 458,754 and a random draw 356,249:
+   2.2 times the energy and stress labels and optimiser steps of a random subset.
+   EnvTok takes small cells (8.3 atoms on average against 18.3) and almost none of
+   the 3,000 K AIMD frames (0.3 % of its structures against 14.2 %); those frames
+   are the large cells, of 51 to 100 atoms, so the two cannot be told apart here. At the
+   k-point density of MatPES, relabelling it would take 2.2 times as many
+   calculations as a random subset but, by a proxy built from the cells, no more
+   work: 0.87, 0.79 or 0.23 of the random subset's cost, depending on which part
+   of a plane-wave calculation dominates
+   ([what the subsets are](#what-the-subsets-are)).
+3. **The redundancy sits in the large, high-temperature frames, and for the
+   formation energy returns diminish early.** 3,000 K AIMD frames are 52 % of the held-out atoms and 2.4 % of the
+   training atoms, yet the force error on them is 1.30 times that of the full-data
+   model, as on the other sub-datasets (1.25 to 1.37). With random data alone the
+   formation-energy MAE falls from 90 to 77 to 65 meV/atom at 0.9M, 1.8M and 6.5M
+   atoms; the rest of OMat24, 99 % of it, brings it to 56. That is one metric,
+   taken against MatPES-PBE references without U, so part of the 56 is the level
+   of theory; on the shear modulus and the heat capacity the last step is as
+   large as the one before it, and on held-out forces the full data are 28 %
+   better ([docs/SUBSETS.md](docs/SUBSETS.md#how-far-random-data-go)).
+4. **Near the training data the selection matters, and a second training moves
+   the numbers half to three quarters as much. In MD and in the mean Li-barrier
+   error, EnvTok and DIRECT are not separated.** On held-out OMat24 the authors' EnvTok
+   model is 4.7 meV/Å ahead of their random subsets, 6.5 standard deviations of
+   the four draws (p = 0.01): under one training protocol the gain is real.
+   Training the same subset again here moves that number by 2.7 meV/Å, 58 % of
+   the gain. In MD at up to 3,000 K and 500 GPa the two EnvTok models diverge in
+   0 and 6 of 80 runs and DIRECT in 9: all fewer than any of the four random
+   draws (14, 15, 33 and 23), as the paper reports (one-sided p = 0.03 with the
+   three models as units, 0.07 with the two subsets), but not separated from one
+   another (p = 0.6 for 6 against 9), and the random draws differ among
+   themselves by more than chance (p = 0.002). On Li migration barriers the mean
+   errors of this work, the authors' EnvTok model and DIRECT are not separated.
+   On non-bulk MatPES structures (periodic in fewer than three dimensions:
+   layered, chain and molecular crystals, 80,766 of 323,096) DIRECT is ahead of
+   the authors' EnvTok model by 6.3 standard deviations (p = 0.02) and of this
+   work's training of the same subset by 3.2 (p = 0.11)
+   ([the noise floor](#the-noise-floor)).
+5. **Rankings change when models are scored on the same items.** The paper's
+   Li-barrier table takes each model's MAE over the hops its own band converged
+   on. On the 552 hops without Hubbard U that all eight models converged, this
+   work, the authors' EnvTok model and DIRECT are at 0.102, 0.105 and 0.102 eV,
+   each with a 95 % interval 0.05 to 0.06 eV wide (a bootstrap over the 243 host
+   structures, because hops in one host are not independent): the barriers do
+   not rank the three selections.
+6. **For β-Li<sub>3</sub>PS<sub>4</sub> the 1 % models split in a way that does
+   not follow the selection, and for half of the models the comparison with AIMD
+   depends on the cell.** The AIMD reference lists its diffusivities, so they
+   are compared directly, at its temperatures and at its lattice parameters: the
+   NPT lattice of each temperature, 7 to 8 % larger in volume than the Materials
+   Project cell, here in a supercell of 384 atoms. There, at 498 K and from
+   three velocity seeds per model, the full-data model is at 1.39 times the AIMD
+   diffusivity, this work and two random draws at 1.80 to 2.15 times, and the
+   authors' EnvTok model, DIRECT and the other two random draws at 6.95 to 8.58
+   times. The two trainings of the EnvTok subset are in different groups, and so
+   are the random draws, two and two.
+   Against the Materials Project cell, four of the eight models move by about a
+   factor 2, three towards AIMD and one away, and four stay within their errors
+   ([Li-ion transport](#li-ion-transport)).
 
-Each subset has one training run here and one from the authors. Differences
-between the two EnvTok models are reported, but one run on each side is not
-enough to attribute them.
+DIRECT is behind EnvTok in distribution (force MAE 118.6 against 112.1 meV/Å).
+Against the random draws it is behind in energy (28.67 against 26.68 ± 0.17
+meV/atom; 11.6 SD, p = 0.002) and in formation energy (74.3 against 65.5 ± 2.4
+meV/atom; 3.8 SD, p = 0.04), not distinguishable in force (2.5 SD), and ahead on
+non-bulk structures (median 228.7 against 249.3 ± 3.6 meV/Å; 5.7 SD, p = 0.015).
+It is one subset and one model, built by the paper's authors in the configuration
+described in [docs/SUBSETS.md](docs/SUBSETS.md#the-direct-subset): single-stage,
+with structures taken by distance from the cluster centre and not by size.
 
-## Contents
+## The noise floor
 
-- [Training](#training)
-- [Results](#results)
-  - [Accuracy against DFT](#accuracy-against-dft)
-  - [OMat24 validation](#omat24-validation-in-distribution)
-  - [MatPES](#matpes-dataset-shift-and-out-of-distribution)
-  - [MatCalc-Bench](#matcalc-bench-materials-properties)
-  - [MD stability](#md-stability)
-  - [Li-ion migration barriers](#li-ion-migration-barriers-nebdft2k)
-  - [Error and distance from the training data](#error-and-distance-from-the-training-data)
-  - [Physical sanity](#physical-sanity)
-  - [Phonons and thermal conductivity](#phonons-and-thermal-conductivity)
-  - [WBM relaxations](#wbm-relaxations)
-  - [Li-ion diffusion in solid electrolytes](#li-ion-diffusion-in-solid-electrolytes)
-- [Trained model](#trained-model)
-  - [Using the model in mace-torch and LAMMPS](#using-the-model-in-mace-torch-and-lammps)
-  - [Inference speed](#inference-speed)
-- [What is implemented](#what-is-implemented)
-- [Reproduce](#reproduce)
-- [Repository layout](#repository-layout)
-- [Related projects](#related-projects)
-- [Citation](#citation) · [Acknowledgements](#acknowledgements) · [License](#license)
+Each subset model was trained once. Two scales say how much a number can move
+without the selection method changing: the spread of the authors' four random
+subsets, which mixes the draw of the subset with the randomness of training, and
+the gap between the two trainings of the EnvTok subset (this work and the
+authors'), which differ in code, early-stopping set and seed. The last three
+columns give differences in standard deviations (SD) of the four random subsets,
+with a two-sided p-value from Student's t distribution with three degrees of
+freedom: at the 5 % level one model differs from the mean of the four random
+models beyond 3.56 SD, and two single models differ beyond 4.50 SD. "Better" and
+"worse" say where the authors' EnvTok model stands. This work is the better of
+the two EnvTok trainings on 14 of the 16 summary metrics, so their gap is a shift
+between two protocols and not scatter about one.
 
-## Training
+| Metric | This work | Authors, EnvTok | Authors, DIRECT | Authors, random (4 draws) | MACE-OMAT-0 | Two trainings (SD) | EnvTok against random (SD) | EnvTok against DIRECT (SD) |
+|---|---|---|---|---|---|---|---|---|
+| Held-out OMat24, energy MAE (meV/atom) | 24.59 | 25.47 | 28.67 | 26.68 ± 0.17 | 17.47 | 5.1 (p = 0.036) | 7.1 better (p = 0.008) | 18.7 better (p = 0.001) |
+| Held-out OMat24, force MAE (meV/Å) | 109.4 | 112.1 | 118.6 | 116.8 ± 0.7 | 84.5 | 3.8 (p = 0.075) | 6.5 better (p = 0.010) | 9.0 better (p = 0.008) |
+| MatPES bulk, median force MAE (meV/Å) | 110.1 | 112.6 | 119.3 | 115.4 ± 0.8 | 83.6 | 3.2 (p = 0.107) | 3.6 better (p = 0.0497) | 8.6 better (p = 0.009) |
+| MatPES non-bulk, median force MAE (meV/Å) | 240.4 | 251.7 | 228.7 | 249.3 ± 3.6 | 158.9 | 3.1 (p = 0.115) | 0.7 worse (p = 0.602) | 6.3 worse (p = 0.021) |
+| Formation energy MAE (meV/atom) | 62.9 | 62.7 | 74.3 | 65.5 ± 2.4 | 56.0 | 0.1 (p = 0.954) | 1.2 better (p = 0.371) | 4.9 better (p = 0.040) |
+| Shear modulus, median signed error (%) | −4.9 | −5.8 | −8.0 | −5.7 ± 0.6 | 1.4 | 1.5 (p = 0.370) | 0.2 worse (p = 0.871) | 3.8 better (p = 0.077) |
+| Force softening, median (%) | 3.63 | 3.77 | 3.90 | 3.33 ± 0.13 | 2.40 | 1.0 (p = 0.521) | 3.3 worse (p = 0.058) | 1.0 better (p = 0.516) |
+| MD runs physically diverged (% of runs) | 0.00 | 7.50 | 11.25 | 26.65 ± 11.04 | 38.75 | 0.7 (p = 0.664) | 1.7 better (p = 0.218) | 0.3 better (p = 0.826) |
+| Li barriers on common hops, no U (meV) | 102 | 105 | 102 | 97 ± 11 | 110 | 0.3 (p = 0.835) | 0.8 worse (p = 0.530) | 0.3 worse (p = 0.835) |
+| Li barriers on common hops, with U (meV) | 240 | 227 | 247 | 237 ± 10 | 250 | 1.4 (p = 0.402) | 1.0 better (p = 0.428) | 2.1 better (p = 0.234) |
 
-The model is a MACE-OMAT-0 medium architecture trained from random
-initialisation with the paper's settings:
-
-- loss: Huber loss on energy, forces and stress with weights 1 / 10 / 10;
-- optimiser: AMSGrad, lr 1e-3, EMA 0.999;
-- global batch: 1,024 structures;
-- early stopping: patience 40.
-
-The cluster's whole 4-GPU nodes were rarely free. So the job asks for eight
-single-GPU allocations anywhere on the machine and starts one process per GPU
-with PBS's task manager. NCCL runs over TCP on the Slingshot interfaces
-([docs/NSCC.md](docs/NSCC.md)).
+The table is [results/paired/scoreboard.md](results/paired/scoreboard.md), written
+by `envtok-mace paired`; every metric and its definition is in
+[results/paired/noise_floor.csv](results/paired/noise_floor.csv). The
+formation-energy MAE is over each model's own converged structures, 456 to 469 of
+474, as in the paper. Of the sixteen
+summary metrics ([results/paired/summary.json](results/paired/summary.json)), the
+two EnvTok trainings are distinguishable on 2. The authors' EnvTok model is
+resolved against their random subsets on 5, each time as the better one, and
+against DIRECT on 6: on 5 as the better one, and on the non-bulk MatPES median as
+the worse one. Resolved means p < 0.05 for that metric alone, without a
+correction for the number of metrics, and a difference larger than the gap
+between the two trainings.
 
 <p align="center">
-  <img src="results/figures/training.svg" width="100%" alt="Validation loss, force, energy and stress MAE, and learning rate against epoch">
+  <img src="results/figures/variance.svg" width="72%"
+       alt="For fifteen metrics, three differences in units of the standard deviation of the four random subsets: between the two trainings of the EnvTok subset, between EnvTok and the random subsets, and between EnvTok and DIRECT, with the 5 % levels at 3.56 and 4.50 standard deviations">
 </p>
 
-*Learning curves. The validation set is the 10 % OMat24 validation subset used
-for early stopping; it is scored every epoch. The training loss is the mean of
-the logged optimiser steps, smoothed over 9 epochs. Training- and test-set
-errors come from the checkpoints archived every 25 epochs, each scored on
-65,775 frames: a fixed random sample of the training set, and of the 90 %
-held-out set. Re-scored on the validation set, those checkpoints reproduce the
-logged validation metrics to 1e-8.*
+*Three differences per metric, in standard deviations of the four random subsets.
+The shading ends at 3.56 SD, the 5 % level for one model against the mean of the
+four random models, and the line at 4.50 SD is the level for two single models.
+A hollow marker means that the authors' EnvTok model is the worse of the two. For
+the energies, forces and stresses on held-out OMat24, EnvTok is beyond its level
+against random and against DIRECT, and the gap between the two trainings is half
+to three quarters of EnvTok's gain over random. For MD stability, Li barriers and
+the tail of non-bulk errors all three differences are inside.*
 
-*Validation and test agree throughout (108.9 against 110.8 meV Å⁻¹ at the last
-archive), so selecting the epoch on validation did not overfit to it. The
-training set is not drawn like the other two. The EnvTok selection holds
-smaller cells (8.3 atoms against 18.3) with larger forces (11 % of atoms above
-5 eV Å⁻¹, against 7.5 %). Its per-atom energy and stress errors are therefore
-higher than validation even though the model was fitted to it. Only its force
-error and loss are lower, and the gap in the loss widens after the learning
-rate starts to drop. Our model passes the authors' EnvTok model on the
-validation frames at epoch 346 (forces) and 496 (energies).*
+Three consequences, each with its numbers in [docs/RESULTS.md](docs/RESULTS.md):
+
+- "0 of 80 diverged" is one training. Its 95 % upper bound is 4.5 %, and against
+  the authors' 6 of 80 an exact test gives p = 0.03; but the four random subsets,
+  trained by one protocol, range from 14 to 33, so a difference of 6 between two
+  trainings says little about the subset. MACE-OMAT-0 diverges in 31 of 80 runs,
+  inside the range of the random draws; neither the paper nor this repository
+  explains it, so the test ranks subsets and not the amount of data.
+- Pooled means over MatPES non-bulk structures are set by a few structures (from
+  1,126 to 137,634 meV/Å across the four random subsets), so medians are compared.
+- Between this work and the authors' EnvTok model, the 95 % interval of the
+  paired difference includes zero for kappa_SRME (0.381 against 0.405; −0.065 to
+  +0.021) and just excludes it for the WBM relaxations (0.0895 against 0.0920;
+  −0.0051 to −0.0001); MACE-OMAT-0 is better than both on both.
+
+## What the subsets are
+
+The paper fixes the budget "in atoms rather than structures, because the number of
+atoms governs both the cost of DFT labels and the cost of training". The six
+published id lists, and the structures extracted for them from OMat24, show what
+that choice leaves unequal.
 
 <p align="center">
-  <img src="results/figures/scaling.svg" width="49%" alt="Training throughput against number of GPUs, with linear scaling for reference">
+  <img src="results/figures/subsets.svg" width="100%"
+       alt="Four panels: number of structures in the EnvTok, DIRECT and random subsets; distribution of atoms per cell; shares of the OMat24 sub-datasets; and relabelling cost proxies relative to a random subset">
 </p>
 
-*Throughput from 1 to 8 GPUs, each a separate allocation (7 nodes at 8 GPUs);
-the efficiency relative to linear scaling is printed at each point.*
-
-On one A100 with the same cuEquivariance kernels, a training step of this
-implementation reaches 94 % of the throughput of mace-torch: 1,389 against
-1,470 structures/s at 128 structures per step
-([results/benchmarks/speed_a100_val_r300s.jsonl](results/benchmarks/speed_a100_val_r300s.jsonl)).
-
-## Results
-
-The comparison models are the authors' released ones, scored by the same code
-as ours. Every number here comes from a file in [results/](results), and
-`envtok-mace figures` redraws every figure from those files.
-
-### Accuracy against DFT
-
-Every structure's predicted energy, forces and stress were saved next to its DFT
-values, for three models on the 591,981 held-out OMat24 frames and on MatPES, then
-reduced to the tables in [results/accuracy/](results/accuracy). Their totals
-reproduce the tables below to better than 1e-7 on OMat24 and 2e-5 on MatPES.
-
-<p align="center">
-  <img src="results/figures/parity.svg" width="100%" alt="Predicted against DFT energy, force and stress on held-out OMat24, for three models">
-</p>
-
-*Predicted against DFT on held-out OMat24, coloured by the share of points in each
-bin. The force axes are compressed around zero, because forces span five decades.
-Stress here is the mean over the six independent components, which is why it is
-higher than the nine-component mean in the table below.*
-The same figure is available for
-[MatPES bulk](results/figures/parity_matpes_bulk.svg) and
-[MatPES non-bulk](results/figures/parity_matpes_non_bulk.svg).
-
-<p align="center">
-  <img src="results/figures/element_errors.svg" width="100%" alt="Force MAE per element on a periodic table, and its ratio to the authors' EnvTok model">
-</p>
-
-*Force MAE per element on held-out OMat24. It is highest for C (281 meV/Å), N (254)
-and Re (232), and lowest for Na (29), K (37) and Li (39). In all 63 elements with at
-least 1,000 atoms, this work is at 0.95–0.99 times the authors' EnvTok model. Ar, Kr
-and Xe have only 6, 66 and 40 atoms in this set, so they get no number.*
-
-<p align="center">
-  <img src="results/figures/error_by_source.svg" width="100%" alt="Force and energy MAE per OMat24 sub-dataset, and each sub-dataset's share of the training and held-out atoms">
-</p>
-
-*Errors per OMat24 sub-dataset. Force error is lowest on 1,000 K AIMD (79–80 meV/Å)
-and highest on the rattled sets (113–141). Energy error stands out only on
-`rattled-relax`: 45.9 meV/atom against 18.5–25.4 elsewhere. The 3,000 K AIMD frames
-hold 52% of the held-out atoms and 2.4% of the training atoms, yet their force error
-(104–106 meV/Å) is below that of every rattled set. With one training run, this
-figure does not show why.*
-
-<p align="center">
-  <img src="results/figures/error_vs_force.svg" width="100%" alt="Median force error against the size of the DFT force, on held-out OMat24, MatPES bulk and MatPES non-bulk">
-</p>
-
-*Median force error against the size of the DFT force. Around 1 eV/Å the median
-relative error is 12% on held-out OMat24, 27% on MatPES bulk and 37% on non-bulk.
-Below about 0.03 eV/Å on OMat24 and 0.18 eV/Å on MatPES, the error is as large as the
-force itself. Atoms below 0.01 eV/Å are not drawn: 61% of the 228,101 such MatPES
-atoms have a DFT force below 1e-6 eV/Å, where the error says little about accuracy.*
-
-### OMat24 validation (in distribution)
-
-These 591,981 validation frames were used neither for training nor for model
-selection. The table gives the MAE in meV/atom, meV/Å and meV/Å³.
-
-| Model | Training data | Energy | Force | Stress |
-|---|---|---|---|---|
-| **This work, EnvTok subset** | 795,721 structures | **24.59** | **109.4** | **2.879** |
-| Authors, EnvTok subset | same | 25.47 | 112.1 | 2.946 |
-| Authors, random subsets (4 seeds) | same size | 26.69 ± 0.17 | 116.8 ± 0.7 | 3.08 |
-| Authors, DIRECT subset | same size | 28.67 | 118.6 | 3.125 |
-| MACE-OMAT-0 | all of OMat24 | 17.47 | 84.5 | 2.577 |
-
-The authors selected their models on the full validation set, which contains
-these frames, so this comparison favours them.
-
-### MatPES (dataset shift and out of distribution)
-
-MatPES PBE 2025.2 is a different dataset: 323,096 structures, binned as in the
-paper. The bulk structures resemble the training data. The non-bulk structures,
-cells with a periodic dimensionality below 3, lie outside it. The table gives the
-per-structure force MAE in meV/Å, as median / pooled mean.
-
-| Model | Bulk (242,319) | Non-bulk (80,766) |
-|---|---|---|
-| **This work** | **110.1** / **143.3** | 240.4 / 320.8 |
-| Authors, EnvTok | 112.6 / 148.6 | 251.7 / 3,904 |
-| Authors, random (4 seeds) | 114.2–115.9 / 149.7–151.7 | 246.2–254.6 / 1,126–137,634 |
-| Authors, DIRECT | 119.3 / 151.2 | 228.7 / 327.1 |
-| MACE-OMAT-0 | 83.6 / 126.4 | 158.9 / 275.4 |
-
-<p align="center">
-  <img src="results/figures/matpes_tail.svg" width="100%" alt="Share of atoms in structures whose force error exceeds a threshold, for MatPES bulk and non-bulk">
-</p>
-
-*The tail of the error distribution: the share of atoms in structures whose
-force MAE exceeds the value on the x axis. On non-bulk structures, the authors'
-EnvTok model and the random seeds keep a long tail of structures where the
-forces blow up. This work and DIRECT have far fewer.*
-
-The pooled non-bulk mean is set by these few structures. Across the four random
-seeds it varies more than 100-fold, so the medians are the comparable numbers.
-Rescoring the authors' EnvTok model with this pipeline reproduces their
-published per-atom errors, with a median difference of 1.5e-6 eV/Å
-([docs/MATPES.md](docs/MATPES.md)).
-
-<p align="center">
-  <img src="results/figures/gap_id_ood.svg" width="55%" alt="Force error relative to MACE-OMAT-0 on OMat24 validation, MatPES bulk and MatPES non-bulk">
-</p>
-
-*Every subset model falls further behind the full-data model as the test data
-move away from the training distribution. For this work the force error goes
-from 1.29× MACE-OMAT-0 to 1.32× and then 1.51×.*
-
-### MatCalc-Bench (materials properties)
-
-The table gives median errors against DFT. The formation energy is given as the
-paper's MAE.
-
-| Model | E_form MAE (meV/atom) | Bulk modulus | Shear modulus | C_V (300 K) | Force softening |
-|---|---|---|---|---|---|
-| **This work** | 62.9 | **+1.4 %** | −4.9 % | +0.41 % | 3.6 % |
-| Authors, EnvTok | 62.7 | +1.5 % | −5.8 % | +0.52 % | 3.8 % |
-| Authors, random (4 seeds) | 65.5 | +2.7 % | −5.6 % | +0.38 % | 3.3 % |
-| Authors, DIRECT | 74.3 | +2.0 % | −8.0 % | +0.44 % | 3.9 % |
-| MACE-OMAT-0 | 56.0 | +3.2 % | +1.4 % | +0.13 % | 2.4 % |
-
-### MD stability
-
-The test runs 80 NPT simulations from 300 K and 0 GPa to 3,000 K and 500 GPa
-over 10 ps. Completion is scored at the authors' step speed, because the
-protocol's wall-clock limit truncates slow runs.
-
-| Model | Mean completion | Physically diverged |
-|---|---|---|
-| **This work** | **96.1 %** | **0 / 80** |
-| Authors, EnvTok | 92.1 % | 6 / 80 |
-| Authors, DIRECT | 92.9 % | 9 / 80 |
-| Authors, random (4 seeds) | 81.1 % | 85 / 320 |
-| MACE-OMAT-0 | 75.4 % | 31 / 80 |
-
-<p align="center">
-  <img src="results/figures/md_divergence.svg" width="55%" alt="Share of MD runs that have diverged against simulation time, temperature and pressure">
-</p>
-
-### Li-ion migration barriers (nebDFT2k)
-
-The test computes 1,656 hops; the MAE is taken over converged bands. The DFT
-reference is PBE without Hubbard U, while the training data use U for oxides
-and fluorides of eight transition metals. Hosts that need U are therefore a
-separate column.
-
-| Model | Without U (eV) | With U (eV) |
-|---|---|---|
-| **This work** | 0.138 | **0.259** |
-| Authors, EnvTok | 0.124 | 0.269 |
-| Authors, random (4 seeds) | 0.148 ± 0.037 | 0.264 |
-| Authors, DIRECT | 0.116 | 0.316 |
-| MACE-OMAT-0 | 0.146 | 0.270 |
-
-<p align="center">
-  <img src="results/figures/neb_parity.svg" width="75%" alt="Predicted against DFT migration barriers, for hosts without and with Hubbard U">
-</p>
-
-*Without U the predicted barriers are unbiased (median error −4 meV). With U
-they are systematically high (+83 meV), as expected from the mismatch in the
-level of theory.*
-
-### Error and distance from the training data
-
-Each atom is described by the model's 256 invariant features. A PCA on 1M
-training atoms keeps 33 components (95 % of the variance). Each test atom gets
-its mean distance to the 5 nearest training atoms.
-
-- **The force error rises with that distance in every test set**, from about
-  60 meV/Å in the nearest tenth of atoms to 350–770 meV/Å in the farthest
-  (Spearman ρ = 0.37–0.54).
-- **MatPES bulk atoms are as close to the training data as validation atoms.**
-  32 % of non-bulk atoms fall in the farthest tenth, against 3 % of validation
-  atoms.
-- **At equal distance the three sets have similar errors.** So the non-bulk
-  structures are hard because their atoms lie far from anything seen in
-  training.
-- The authors' EnvTok model shows the same pattern.
-
-The analysis is in [src/envtok_mace/analysis/latent.py](src/envtok_mace/analysis/latent.py),
-and all benchmarks are collected by distance from the training data in
-[results/tables/id_ood_summary.md](results/tables/id_ood_summary.md).
-
-<p align="center">
-  <img src="results/figures/latent_distance.svg" width="100%" alt="Share of atoms and median force error against latent-space distance decile, for this work and the authors' EnvTok model">
-</p>
-
-### Physical sanity
-
-Three of MLIP Arena's checks were run on three models: this work, the authors'
-EnvTok model and MACE-OMAT-0. A sensible pair curve or equation of state has one
-well. Unit tests also cover extensivity under supercells, forces summing to zero,
-locality beyond the cutoff and smoothness at the cutoff
-([tests/test_model_physics.py](tests/test_model_physics.py)).
-
-| Check | This work | Authors, EnvTok | MACE-OMAT-0 |
+| | EnvTok | DIRECT | Random (4 draws) |
 |---|---|---|---|
-| Homonuclear diatomic curves with one well, of 68 elements | 54 | 39 | 57 |
-| Diatomic wells deeper than 12 eV | H, B, C, F | N, F, Si, P, Cr, Mn | Ar |
-| Equation-of-state curves with one well, of 610 WBM structures | 597 | 593 | 598 |
-| Bulk modulus from those curves, median \|ΔK\| against MACE-OMAT-0 | 3.7 GPa | 3.7 GPa | — |
+| Structures | 795,721 | 458,754 | 356,247–356,249 |
+| Atoms | 6,566,253 | 6,532,238 | 6.50–6.51M |
+| Atoms per structure: mean / median / 90th percentile | 8.3 / 7 / 14 | 14.2 / 10 / 24 | 18.3 / 10 / 60 |
+| Optimiser steps per epoch at 1,024 structures | 777 | 448 | 347 |
+| 3,000 K AIMD frames, share of structures | 0.3 % | 8.7 % | 14.2 % |
+| Parent materials / space groups | 563,262 / 184 | 271,354 / 197 | about 310,600 / 196–203 |
+| Atoms with a force above 50 eV/Å | 0.057 % | 0.138 % | 0.055 % |
+| Relabelling, number of calculations (random = 1) | 2.23 | 1.29 | 1 |
+| Relabelling cost proxy, three regimes (random = 1) | 0.87 / 0.79 / 0.23 | 0.96 / 0.94 / 0.80 | 1 |
+
+The cost proxy takes, for every structure, the k-point mesh that VASP generates at
+the MatPES setting (KSPACING = 0.22 Å⁻¹) and sums k N², k² N³ and k N³ over a
+subset: the regimes where applying the Hamiltonian, exact exchange or
+orthogonalisation dominates. For a meta-GGA such as r2SCAN the first and the
+third apply, and for cells this small the first; the second is for hybrid
+functionals. It is not a prediction of core-hours: it leaves out symmetry, the
+number of electrons per atom, the number of SCF steps and vacuum. Under each
+of the three, the EnvTok subset costs less to relabel than a random subset with
+the same number of atoms, and gives 2.2 times as many labelled structures.
 
 <p align="center">
-  <img src="results/figures/diatomics.svg" width="100%" alt="Energy of two atoms against distance for 16 elements, for three models">
+  <img src="results/figures/redundancy.svg" width="100%"
+       alt="Left: share of training and held-out atoms per kind of OMat24 sub-dataset, with the force error of this work relative to MACE-OMAT-0. Right: formation-energy MAE against the number of random training atoms, with the EnvTok and DIRECT models and the full-data model">
 </p>
 
-*Two atoms in vacuum, relative to two isolated atoms, for 16 of the 68 elements.
-No homonuclear bond is as strong as 12 eV, so the wells deeper than that in the
-table are curves that collapse at short range. This work's H, C and F curves
-collapse in this figure; so do the authors' N, F, Si, P and Mn. Every element is in
-[results/diatomics/](results/diatomics). The
-[equations of state](results/figures/eos.svg) of the three models overlap. The set
-has no DFT moduli, so the bulk modulus is compared with MACE-OMAT-0.*
+*(a) The EnvTok training set against the held-out set, by kind of OMat24
+sub-dataset. (b) Formation-energy MAE of the authors' random subsets of three
+sizes (four draws each), of their EnvTok and DIRECT models and of this work; the
+two EnvTok points are 0.2 meV/atom apart and drawn side by side.* Tables:
+[results/subsets/](results/subsets), [results/matcalc/data_scaling.csv](results/matcalc/data_scaling.csv);
+details and the configuration of the DIRECT subset: [docs/SUBSETS.md](docs/SUBSETS.md).
 
-NVE molecular dynamics on 20 WBM supercells started at 300 and 1,000 K and ran for
-10 ps, in float32 and float64. The median total-energy drift is about 1e-4
-meV/atom/ps for every model and both precisions, near what the fit can resolve,
-so the drift does not rank the models
-([figure](results/figures/nve_drift.svg)). The largest drifts, 0.02 meV/atom/ps,
-all come from one structure, C27Rb27Ti81. It heats far above its starting
-temperature in all three models.
+## Li-ion transport
 
-### Phonons and thermal conductivity
-
-This is Matbench Discovery's κ_SRME task: the lattice thermal conductivity at
-300 K of the 103 phononDB-PBE binaries, from phono3py and the Wigner transport
-equation. κ_SRME is the mean symmetric relative error, so lower is better. A
-structure that breaks its symmetry or has imaginary modes scores 2. The same
-phonons give the highest frequency and the heat capacity at 300 K against DFT.
-Run through this pipeline, MACE-MPA-0 reproduces its published κ_SRME of 0.4123.
-
-| Model | κ_SRME | κ_SRE | ω_max MAE (THz) | C_V MAE at 300 K (J/K/mol) | Scored 2 |
-|---|---|---|---|---|---|
-| **This work** | 0.381 | 0.201 | 0.62 | 0.12 | 1 (PbS, imaginary modes) |
-| Authors, EnvTok | 0.405 | 0.222 | 0.68 | 0.15 | 0 |
-| MACE-OMAT-0 | 0.248 | 0.127 | 0.31 | 0.066 | 0 |
-| MACE-MPA-0, pipeline check | 0.413 | 0.205 | 0.83 | 0.28 | 0 |
+Beyond the paper: NVT molecular dynamics of five solid electrolytes
+(Li<sub>10</sub>GeP<sub>2</sub>S<sub>12</sub>, Li<sub>7</sub>P<sub>3</sub>S<sub>11</sub>,
+β-Li<sub>3</sub>PS<sub>4</sub>, Li<sub>6</sub>PS<sub>5</sub>Cl, Li<sub>3</sub>InCl<sub>6</sub>)
+with this work, the authors' EnvTok, DIRECT and four random-subset models, and
+MACE-OMAT-0, compared with AIMD and not with experiment. Every model was run in
+every structure at every temperature: 364 runs, none of which diverged. This
+work and the authors' EnvTok model have three velocity seeds throughout the
+Materials Project cells, and every model has three at 498 and 548 K in the cells
+of the AIMD runs; every other diffusivity is one run.
 
 <p align="center">
-  <img src="results/figures/kappa.svg" width="100%" alt="Predicted against DFT thermal conductivity for three models, and the distribution of per-structure errors">
+  <img src="results/figures/li_transport.svg" width="100%"
+       alt="Arrhenius plots of Li diffusivity in five solid electrolytes for eight models, with error bars except for the four random draws; for beta-Li3PS4, diffusivity in the cells of the AIMD runs with the AIMD values, and the ratio of model to AIMD diffusivity in two cells">
 </p>
 
-*Predicted against DFT conductivity (a–c), and the cumulative share of structures
-by their own κ_SRME (d).*
+*(a–e) Li diffusivity in the Materials Project cell, one point per temperature,
+pooled over its velocity seeds: three for this work and the authors' EnvTok
+model, one for the other models. Error bars are drawn for every model except the
+four random draws, whose errors are in `transport_runs.csv`.
+(f) β-Li<sub>3</sub>PS<sub>4</sub> in the cells of the AIMD runs of Žguns and
+Yildiz, with their diffusivities, which are drawn without their errors; at the
+two lower temperatures every model's point is pooled over three seeds.
+(g) Model over AIMD diffusivity at the lowest and the highest AIMD temperature:
+open circles in the Materials Project cell, filled markers in the AIMD cells.
+Panel g shows no ranges; they are in the tables of
+[docs/RESULTS.md](docs/RESULTS.md#li-ion-transport).*
 
-### WBM relaxations
+- **Errors.** Each diffusivity carries an error after He et al. (2018), from the
+  maximum of the total mean squared displacement of its runs. Its median is
+  10.8 % over the 229 usable combinations of model, structure and temperature,
+  64 of which pool three seeds; the usual block errors are about half as large
+  (median 5.5 %). Where three seeds are pooled, the error is the larger of that
+  estimate and the standard error of the three, which is the larger in 8 of
+  those 64 combinations. Summed over all fits, the scatter is smaller than these
+  errors allow (χ² of 88.8 on 133 degrees of freedom), so overall the errors are
+  on the cautious side. Li<sub>6</sub>PS<sub>5</sub>Cl is the exception: its
+  fits alone sum to 22.0 on 16, and three of the eight combinations in which
+  the seeds scatter more than the estimate are in it (0.196 against 0.136 at
+  600 K for the authors' EnvTok model, `transport_runs.csv`).
+- **Extrapolation.** Arrhenius fits are weighted, and the conductivity
+  extrapolated to 300 K comes with the one-sigma range of that fit alone (a
+  factor 1.2 to 2.2). The range does not cover the choice of temperature window
+  or of cell: for MACE-OMAT-0 in β-Li<sub>3</sub>PS<sub>4</sub>, the fit over 500
+  to 900 K in the Materials Project cell extrapolates to 9.5 mS/cm and the fit
+  over 498 to 648 K in the cells of the AIMD runs to 0.14 mS/cm (this work: 5.9
+  and 0.44 mS/cm; `transport_fits.csv`).
+- **Fast conductors.** For Li<sub>10</sub>GeP<sub>2</sub>S<sub>12</sub> the eight
+  models give activation energies of 0.126 to 0.169 eV (AIMD: 0.21 ± 0.04 eV) and
+  for Li<sub>7</sub>P<sub>3</sub>S<sub>11</sub> 0.151 to 0.179 eV (AIMD: 0.187 eV):
+  all below the AIMD value, and not separated from one another.
+- **One run and three seeds.** Fitted one by one, the three seeds give, for
+  Li<sub>6</sub>PS<sub>5</sub>Cl, 0.304, 0.302 and 0.389 eV with this work
+  (0.343 ± 0.024 eV pooled) and 0.398, 0.332 and 0.279 eV with the authors'
+  EnvTok model (0.347 ± 0.027 eV pooled); for
+  Li<sub>10</sub>GeP<sub>2</sub>S<sub>12</sub>, 0.193, 0.128 and 0.150 eV
+  (0.159 ± 0.019 eV pooled) and 0.162, 0.147 and 0.173 eV (0.160 ± 0.018 eV
+  pooled). The other six models have one run per temperature in the Materials
+  Project cells, so a difference between two of them there is one run against
+  one run, and their errors are larger than those of the two models with three
+  seeds for that reason (for Li<sub>10</sub>GeP<sub>2</sub>S<sub>12</sub>, 0.024
+  to 0.025 eV against 0.018 and 0.019 eV).
+- **β-Li<sub>3</sub>PS<sub>4</sub>.** In the Materials Project cell every model
+  is at 1.9 to 7.5 times the AIMD diffusivity at 498 K. That AIMD value belongs
+  to a cell 7 % larger, so the like-for-like comparison is the one in the cells
+  of the AIMD runs. There, MACE-OMAT-0 is at 1.18 to 1.46 times the AIMD
+  diffusivity at the four temperatures and gives 0.454 ± 0.033 eV, where the
+  AIMD diffusivities fitted by the same code give 0.474 ± 0.016 eV. The seven
+  1 % models form two groups there that do not follow the selection method: this
+  work and random draws 1 and 4 at 1.80 to 2.15 times AIMD at 498 K, with 0.394
+  to 0.419 eV; the authors' EnvTok model, DIRECT and random draws 2 and 3 at
+  6.95 to 8.58 times, with 0.221 to 0.240 eV. At 498 K each is the mean of three
+  seeds, and every single seed lies with its group (1.5 to 2.3 and 6.1 to 9.2
+  times; `diffusion_runs.csv`). From 548 K up the first group is as close to
+  AIMD as MACE-OMAT-0 (0.96 to 1.38 times against 1.18 to 1.46), and at 498 K
+  the one-sigma range of MACE-OMAT-0 (1.13 to 1.72) overlaps those of the two
+  random draws of that group.
+- **The cell.** From the Materials Project cell to the AIMD cells the ratio at
+  498 K falls for this work (3.70 to 2.15), random draw 1 (4.24 to 1.84) and
+  MACE-OMAT-0 (3.12 to 1.39), rises for random draw 2 (4.63 to 8.58), and stays
+  within its one-sigma range for the other four models. In the Materials Project
+  cell it is a fit over 500 to 650 K read at 498 K, from one run per temperature
+  for six of the models. The two groups belong to the AIMD cells: in the
+  Materials Project cell the seven 1 % models lie at 1.87, 3.70, 4.24, 4.63,
+  6.41, 6.85 and 7.48 times the AIMD diffusivity, random draw 2 between the two.
 
-This is Matbench Discovery's geometry-optimisation task on 10,000 WBM structures,
-drawn with a fixed seed from those whose elements are all in the model's table:
-- **Relaxation:** from the initial WBM geometry with FIRE on a FrechetCellFilter,
-  to 0.05 eV/Å, for at most 500 steps.
-- **Score:** the normalised RMSD to the DFT-relaxed structure, from
-  StructureMatcher. A pair that does not match counts as 1 in the mean.
-- **Pipeline check:** MACE-MPA-0, run through this pipeline, reproduces its
-  published RMSD on the same structures (0.0850 against 0.0854). The median
-  difference per structure is 4e-8.
+The numbers are in [results/diffusion/](results/diffusion) (`transport_fits.csv`,
+`transport_windows.csv`, `transport_vs_aimd_D.csv`, and `diffusion_summary.json`
+for the single seeds); the protocol and every comparison are in
+[docs/RESULTS.md](docs/RESULTS.md#li-ion-transport).
 
-| Model | Mean RMSD | No match | Median RMSD, matched | Steps, median |
-|---|---|---|---|---|
-| **This work** | 0.089 | 727 | 0.0068 | 27 |
-| Authors, EnvTok | 0.092 | 745 | 0.0071 | 27 |
-| MACE-OMAT-0 | 0.081 | 662 | 0.0052 | 26 |
-| MACE-MPA-0, pipeline check | 0.085 | 688 | 0.0062 | 26 |
+## What this does not show
 
-<p align="center">
-  <img src="results/figures/wbm.svg" width="100%" alt="Cumulative distribution of the RMSD to the DFT structure for three models, and this work's RMSD per structure against the authors' EnvTok model and MACE-OMAT-0">
-</p>
+- **One training.** This work is one model from one seed. The DIRECT and random
+  models are the authors'. The gap between the two EnvTok trainings mixes
+  implementation, early-stopping set and seed, and no model was trained here on
+  the DIRECT or random subsets. The noise scale is the spread of four draws:
+  the p-values assume that a single model scatters as one of them does, and they
+  are not corrected for the number of metrics.
+- **One level of theory.** Everything is PBE with the Materials Project's Hubbard
+  U. Nothing here is relabelled, and the cost proxy is not a timing.
+- **MatPES is PBE without U.** The energy MAE of every OMat24-trained model is
+  4.6 to 6.8 times larger on MatPES bulk than on held-out OMat24 (128 against
+  25 meV/atom for this work, 118 against 17 for MACE-OMAT-0), so only forces are
+  compared. The excess is largest on the metals with U, oxygen and fluorine, but
+  the two sets differ in more than U and it cannot be assigned to U alone. For
+  the two EnvTok models the forces show no such excess once the element
+  proportions are matched ([docs/MATPES.md](docs/MATPES.md)).
+- **Li transport.** Ordered Materials Project cells; runs of 100 ps (200 ps in
+  the cells of the AIMD runs), with three velocity seeds only where the section
+  above says so and one run elsewhere; a hop distance of 3 Å for every material
+  in the error estimate; a Haven ratio of 1; and for
+  Li<sub>6</sub>PS<sub>5</sub>Cl and Li<sub>3</sub>InCl<sub>6</sub> AIMD
+  references in other cells. For β-Li<sub>3</sub>PS<sub>4</sub> no model was
+  run at its own equilibrium volume: the static pressure of the starting
+  structure (`pressure_GPa` of `transport_runs.csv`) is 0.4 to 1.4 GPa in the
+  Materials Project cell and −1.8 to −3.5 GPa in the cells of the AIMD runs,
+  depending on the model. Those cells take the lattice parameters of the AIMD
+  runs, not their supercell, and the runs start from the Materials Project
+  structure strained to them, after 10 ps of equilibration. In the four models
+  closest to AIMD at 498 K (this work, random draws 1 and 4, MACE-OMAT-0) Li
+  moves about one hop distance within the fit window (a mean squared
+  displacement of 6.3 to 10.5 Å² in the seed that moved least, against 9 Å² for
+  one hop), and their diffusivities carry errors of 15 to 17 %, against 9 to
+  10 % for the other four. The two groups in β-Li<sub>3</sub>PS<sub>4</sub> are
+  observed, not explained.
 
-*The RMSD to the DFT structure: its cumulative distribution (a), and this work
-against the authors' EnvTok model (b) and MACE-OMAT-0 (c), per structure. Values
-below 1e-4, about 20 % of structures, are drawn at 1e-4. The curves in (a) end at
-the share of structures that match.*
-
-- **Unmatched structures:** about 7 % of structures do not match, and they make up
-  most of each mean. 496 of them match in no model.
-- **Level of theory:** the WBM structures were relaxed with the Materials
-  Project's DFT settings, while three of these models were trained on OMat24. So
-  part of the gap is the difference between the two levels of theory; MACE-MPA-0
-  is trained on data with the Materials Project's settings.
-- **Scope:** this is a 10,000-structure subset, and only the RMSD is reported,
-  not the F1 score for stability. These numbers are not comparable with the
-  Matbench Discovery leaderboard.
-
-### Li-ion diffusion in solid electrolytes
-
-Five electrolytes were run, each in its Materials Project structure (351–540 atoms)
-at the fixed PBE cell.
-- **MD:** NVT, 10 ps of equilibration and then 100 ps of production, at 500 to
-  900 K.
-- **Analysis:** D comes from the Li mean squared displacement and Ea from an
-  Arrhenius fit. The conductivity at 300 K is extrapolated with Nernst–Einstein,
-  assuming a Haven ratio of 1.
-- **Excluded runs:** a run whose framework flows is left out of the fit, by a
-  criterion fixed before the runs.
-
-These are predictions compared with AIMD, not with experiment. The table gives Ea
-in eV.
-
-| Electrolyte | This work | Authors, EnvTok | MACE-OMAT-0 | AIMD, same structure |
-|---|---|---|---|---|
-| Li10GeP2S12 | 0.193 | 0.162 | 0.149 | 0.21 ± 0.04; 0.21 |
-| Li7P3S11 | 0.166 | 0.174 | 0.171 | 0.187 |
-| β-Li3PS4 | 0.266 | 0.214 | 0.286 | 0.49 ± 0.02 (500–650 K) |
-| Li6PS5Cl | 0.304 | 0.398 | 0.278 | — |
-| Li3InCl6 | 0.228 | 0.251 | 0.233 | 0.20, another cell |
-
-- **Li7P3S11:** this work's 800 and 900 K runs are left out, because the PS4 and
-  P2S7 units rotate: the non-Li MSD is above 1.5 Å², while every P keeps its four
-  S. Its fit spans 500–700 K.
-- **β-Li3PS4:** fitted over the AIMD's 500–650 K only, the three models give
-  0.257, 0.220 and 0.391 eV, still below 0.49 eV. With only four temperatures,
-  dropping the 500 K point moves these fits by up to 0.05 eV.
-- **Temperatures added later:** 500 and 550 K for Li7P3S11, and 500, 550 and
-  650 K for β-Li3PS4, were added after the first 60 runs.
-- **References:** the AIMD values and their DOIs are in
-  [results/diffusion/literature_aimd.csv](results/diffusion/literature_aimd.csv).
-
-<p align="center">
-  <img src="results/figures/li_diffusion.svg" width="100%" alt="Arrhenius plots of Li diffusion in five electrolytes for three models, with activation energies and room-temperature conductivities against AIMD">
-</p>
-
-*Arrhenius plots (a–e); hollow markers are left out of the fit. Activation energy
-(f) and conductivity at 300 K (g) against AIMD: filled diamonds used the same
-structure, the open one another cell.*
-
-## Trained model
+## Use the model
 
 The weights are attached to the
 [v1.0.0 release](https://github.com/E1582271-dotcom/MACE-Envtok/releases/tag/v1.0.0)
-as `mace-envtok-1.0.0.pt` (35 MB). They are the best epoch (656) of the run
-above, the weights every reported number was computed with. The file uses the
-e3nn backend, which needs only the base dependencies and runs on CPU:
+as `mace-envtok-1.0.0.pt` (35 MB): the best epoch of the run, with which every
+reported number was computed. They cover the 68 elements Z = 1–56 and 72–83.
 
 ```python
-import torch
-from envtok_mace.eval.run_eval import load_model
-from envtok_mace.eval.ase_calc import EnvTokCalculator
+import envtok_mace
 
-model = load_model("mace-envtok-1.0.0.pt", torch.device("cpu"), torch.float64)
-# on a GPU with the cueq extra installed: backend="cueq" for the fused kernels
-atoms.calc = EnvTokCalculator(model, device="cpu", dtype="float64")   # any ASE Atoms
+atoms.calc = envtok_mace.load_calculator("mace-envtok-1.0.0.pt")  # any ASE Atoms; CPU, float64
 ```
 
-It covers the 68 elements left in OMat24 after removing the lanthanides and
-actinides (Z = 1–56, 72–83). Its energies are on the OMat24 PBE(+U) footing,
-like those of MACE-OMAT-0. The weights have not changed since v1.0.0. The
-[model card](docs/MODEL_CARD.md) gives the intended use, limits, accuracy and
-speed.
-
-### Using the model in mace-torch and LAMMPS
-
-`envtok-mace export-mace` writes the weights as a mace-torch model file, which
-works with `MACECalculator`, and with mace-torch's LAMMPS export, without this
-package:
-
-```bash
-envtok-mace export-mace --src mace-envtok-1.0.0.pt --dst mace-envtok.model
-python -m mace.cli.create_lammps_model mace-envtok.model   # TorchScript for LAMMPS
-```
-
-On 40 OMat24 frames, the file and this package agree to 5e-5 eV/Å in float32 and
-7e-7 eV/Å in float64. The float64 difference comes from the ZBL exponents, which a
-float32-trained model holds rounded to float32; with them exact, the difference is
-1e-13 eV/Å. The compiled TorchScript model gives the same differences, but it has
-not been run inside LAMMPS itself.
-
-### Inference speed
-
-<p align="center">
-  <img src="results/figures/inference_speed.svg" width="80%" alt="Time and peak memory of one calculator call against the number of atoms, on an A100 with two backends and on 16 CPU cores">
-</p>
-
-*One ASE calculator call with energy, forces, stress and the neighbour list, on fcc
-copper. Copper has 78 edges per atom, about twice as many as a typical OMat24 frame,
-so these times are on the slow side. With cuEquivariance, an A100 takes 0.095 s
-for 1,372 atoms and handles 23,328 atoms in float32. Without it, float32 runs out
-of memory above 4,000 atoms.*
-
-## What is implemented
-
-| Part | Where | Checked by |
-|---|---|---|
-| Radial basis, Agnesi transform, cutoff, ZBL repulsion | `model/radial.py` | parity with mace-torch |
-| Generalised Clebsch–Gordan coupling tensors | `model/cg.py` | equal to mace-torch's (difference 0) |
-| Symmetric contraction, density-normalised interactions | `model/blocks.py` | parity, symmetry tests |
-| Model, forces and stress by autograd | `model/mace.py` | finite differences, rotations |
-| cuEquivariance backend (fused kernels) | `model/backends.py` | equal to the e3nn backend |
-| OMat24 extraction, neighbour lists, batching | `data/` | comparison with ASE and mace-torch |
-| Loss, optimiser groups, EMA | `train/loss.py`, `train/optim.py` | equal to mace-torch's loss and groups |
-| DDP, load-balanced batches, gradient accumulation, exact resume | `train/` | multi-process equivalence and resume tests |
-| ASE calculator; MatPES, MatCalc, MD-stability and NEB runners | `eval/`, `bench/` | rerun of the authors' models |
-| Diatomic, EOS, NVE, phonon and κ, WBM and Li-diffusion runners | `bench/` | MACE-MPA-0's published κ_SRME and WBM RMSD |
-| Per-structure predictions and their reduction to tables | `eval/predictions.py`, `analysis/accuracy.py` | totals equal to the reported metrics |
-| Export to a mace-torch model file | `model/mace_compat.py` | float64 parity with this package |
-| Figures and their layout check | `plots/` | every figure is checked before it is saved |
-
-All paths are under `src/envtok_mace/`. Spherical harmonics, Wigner 3j symbols
-and the basic equivariant layers come from [e3nn](https://github.com/e3nn/e3nn).
-The fused GPU kernels come from
-[cuEquivariance](https://github.com/NVIDIA/cuEquivariance). mace-torch is used
-only as a reference in the tests.
+The calculator works with MatCalc and other ASE-based tools, and
+`envtok-mace export-mace` writes the weights as a mace-torch model file for
+`MACECalculator` and LAMMPS: [docs/USAGE.md](docs/USAGE.md). Intended use, limits
+and speed: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
 ## Reproduce
 
 ```bash
-uv sync                                    # Python 3.12, torch 2.7.1, e3nn 0.4.4 (+ mace-torch for tests)
-uv run pytest                              # unit, parity, distributed and figure tests
-uv run envtok-mace train --config configs/train/debug_cpu.yaml   # tiny end-to-end run on CPU
-uv run envtok-mace figures                 # redraw every figure from results/
+uv sync                          # Python 3.12, torch 2.7.1, e3nn 0.4.4 (+ mace-torch for the tests)
+uv run pytest                    # unit, parity, distributed, analysis and figure tests
+uv run envtok-mace paired        # paired statistics and the noise floor, from results/
+uv run envtok-mace transport     # Li transport with errors, from results/diffusion/
+uv run envtok-mace figures       # every figure, from results/
 ```
 
-Seventeen tests are skipped until their inputs are present:
-- eight check our code against the authors' released EnvTok model, including the
-  parity with mace-torch;
-- seven need the benchmark dependencies;
-- two check the mace-torch export of the released weights.
+Every benchmark number on this page comes from a file in [results/](results), and
+[docs/REPRODUCE.md](docs/REPRODUCE.md) maps each figure and table to its command
+and inputs. The subset census (`envtok-mace subsets`) needs the authors' id lists
+and, for the cell sizes and the cost proxy, the structures extracted from OMat24
+(`scripts/nscc/extract_subsets.pbs`). Training and the benchmarks run on a GPU
+cluster: [docs/NSCC.md](docs/NSCC.md). Training data are not redistributed: the
+subsets are rebuilt from [OMat24](https://huggingface.co/datasets/facebook/OMAT24)
+(CC BY 4.0) with the ids the authors published on
+[Zenodo](https://doi.org/10.5281/zenodo.23137852).
 
-```bash
-bash scripts/data/download_zenodo.sh local/zenodo models.zip   # the authors' models, 358 MB
-uv sync --extra bench
-gh release download v1.0.0 -p '*.pt' -D local/release/v1.0.0   # the released weights, 35 MB
-```
+## Implementation
 
-The full pipeline runs on a cluster. Each step is a CLI command with a matching
-job script in `scripts/nscc/`, described in [docs/NSCC.md](docs/NSCC.md):
+- **The model** is written without importing mace-torch and follows its
+  conventions, so that its weights load: with the authors' weights the two agree
+  to within 4e-13 eV/Å on forces in float64 ([docs/PARITY.md](docs/PARITY.md)). e3nn and cuEquivariance
+  provide the equivariant primitives.
+- **Training** ran on 8 A100 GPUs for 21.7 h (173 GPU-hours), with early stopping
+  at epoch 696. Losses are normalised across all ranks, so 8 GPUs give the same
+  updates as one GPU with 8-step gradient accumulation (1.5e-8 relative), and a
+  run can resume on another number of GPUs. A training step reaches 94 % of
+  mace-torch's throughput with the same GPU kernels.
+- **Benchmarks beyond the paper**: accuracy per element and sub-dataset, diatomic
+  curves, equations of state, NVE drift, phonons and thermal conductivity, WBM
+  relaxations. The pipelines for the last two reproduce the published values of
+  MACE-MPA-0.
 
-1. Extract the EnvTok subset from OMat24: `extract`, `preprocess`.
-2. Train: `train`.
-3. Evaluate on the paper's benchmarks: `eval`, `matpes`, `matcalc`, `stability`,
-   `nebdft2k`, `latent`.
-4. Run the further checks: `accuracy`, `diatomics`, `eos`, `nve`, `kappa`, `wbm`,
-   `diffusion`, `bench-speed --mode infer`. Their protocols are in
-   [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
-5. Summarise: `id-ood`, `learning-curves`, `figures`.
-
-The benchmark dependencies, pinned to the authors' versions, are the `bench`
-extra: `uv sync --extra bench`. The GPU kernels are the `cueq` extra.
-
-Training data are not redistributed. The subset is rebuilt from
-[OMat24](https://huggingface.co/datasets/facebook/OMAT24) (CC BY 4.0), using the
-structure ids the authors published on
-[Zenodo](https://doi.org/10.5281/zenodo.23137852). The MatPES test set is rebuilt
-from the [MatPES](https://huggingface.co/datasets/materialyze/matpes) release.
+Details: [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Repository layout
 
 ```
 src/envtok_mace/   data/ model/ train/ eval/ bench/ analysis/ plots/, and the CLI
 configs/train/     training configurations (CPU debug, 8-GPU pilot, full run)
-scripts/           data download and NSCC job scripts
-tests/             unit, parity, distributed and figure tests; 40 OMat24 structures as fixtures
-docs/              parity, cluster notes, benchmark protocols
+scripts/           data download and cluster job scripts
+tests/             unit, parity, distributed, analysis and figure tests; 40 OMat24 structures as fixtures
+docs/              results in full, subsets, implementation, usage, protocols, reproduction
 results/           every reported number and figure, small files only
 ```
 
@@ -600,7 +442,7 @@ A standalone part of a computational portfolio on sulfide solid electrolytes by 
 
 If you use this code, please cite it with the metadata in
 [CITATION.cff](CITATION.cff), which GitHub shows as "Cite this repository".
-Please also cite the paper it reproduces:
+Please also cite the paper it re-trains:
 
 - E. Moerman, I. Poltavsky, A. Charkin-Gorbulin, A. Tkatchenko. *Atoms that Matter:
   Largest Materials Datasets Are 99% Redundant, and Local Chemistry Can Guide the
@@ -613,9 +455,14 @@ The other works used:
   for Fast and Accurate Force Fields.* NeurIPS 2022. https://github.com/ACEsuit/mace
 - L. Barroso-Luque et al. *Open Materials 2024 (OMat24) Inorganic Materials Dataset
   and Models.* arXiv:2410.12771 (2024).
+- J. Qi, T. W. Ko, B. C. Wood, T. A. Pham, S. P. Ong. *Robust training of machine
+  learning interatomic potentials with dimensionality reduction and stratified
+  sampling (DIRECT).* npj Comput. Mater. 10, 43 (2024).
 - A. D. Kaplan et al. *A Foundational Potential Energy Surface Dataset for
   Materials (MatPES).* arXiv:2503.04070 (2025).
-- MatCalc and MatCalc-Bench: https://github.com/materialsvirtuallab/matcalc
+- MatCalc and MatCalc-Bench: https://github.com/materialyzeai/matcalc
+- S. P. Ong et al. *Python Materials Genomics (pymatgen).* Comput. Mater. Sci. 68,
+  314 (2013).
 - MLIP Arena: the stability benchmark (RM24 structures), the diatomic and
   equation-of-state tasks and their WBM set:
   https://huggingface.co/datasets/atomind/mlip-arena
@@ -628,11 +475,18 @@ The other works used:
   and phono3py.* J. Phys.: Condens. Matter 35, 353001 (2023).
 - H.-C. Wang, S. Botti, M. A. L. Marques. *Predicting stable crystalline compounds
   using chemical similarity (WBM).* npj Comput. Mater. 7, 12 (2021).
-- The AIMD diffusion references are listed with their DOIs in
-  [results/diffusion/literature_aimd.csv](results/diffusion/literature_aimd.csv).
 - A. Dembitskiy et al. *Benchmarking machine learning models for predicting lithium
   ion migration (LiTraj).* npj Comput. Mater. 11, 131 (2025),
   doi:10.1038/s41524-025-01571-z
+- X. He, Y. Zhu, A. Epstein, Y. Mo. *Statistical variances of diffusional
+  properties from ab initio molecular dynamics simulations.* npj Comput. Mater. 4,
+  18 (2018).
+- The AIMD references, among them Ong et al. (2013) and Mo et al. (2012) for
+  Li<sub>10</sub>GeP<sub>2</sub>S<sub>12</sub>, Chu et al. (2016) for
+  Li<sub>7</sub>P<sub>3</sub>S<sub>11</sub> and Žguns and Yildiz (2022) for
+  β-Li<sub>3</sub>PS<sub>4</sub>, are listed with their DOIs in
+  [results/diffusion/literature_aimd.csv](results/diffusion/literature_aimd.csv)
+  and [literature_aimd_D.csv](results/diffusion/literature_aimd_D.csv).
 
 ## Acknowledgements
 
